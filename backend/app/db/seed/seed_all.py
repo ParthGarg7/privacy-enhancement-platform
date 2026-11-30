@@ -1,0 +1,180 @@
+"""
+Seed the database with everything needed to demo all three modes:
+
+  * 3 organizations (hospital / university / banking)
+  * roles per organization (from role_policies.json)
+  * one demo user per role (Argon2-hashed password)
+  * global risk rules per domain (risk_rules.json)
+  * role policies (risk-ceiling fallback) and explicit field permissions
+  * a demo dataset of synthetic records per organization
+
+Run it with:   uv run python -m app.db.seed.seed_all   (or: python -m app.db.seed.seed_all)
+
+This DROPS and recreates all tables for a clean demo state. It refuses to run when
+ENVIRONMENT=production, so it can never wipe a real deployment.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from app.core.config import settings
+from app.core.security import hash_password
+from app.db.base import Base, SessionLocal, engine
+from app.db import models  # noqa: F401  (populate metadata)
+from app.db.models import (
+    Dataset,
+    DatasetRecord,
+    Organization,
+    RiskRule,
+    Role,
+    RoleFieldPermission,
+    RolePolicy,
+    User,
+)
+from app.db.models.enums import DomainType, FieldAction, MatchType, RiskLevel, SourceType
+from app.db.seed.demo_data import GENERATORS
+
+# Directory holding the JSON seed files.
+_DATA_DIR = Path(__file__).parent / "data"
+
+# Default password for ALL demo accounts (demo only — stated openly in docs/README).
+DEMO_PASSWORD = "Demo@1234"
+
+# How many synthetic records to create per organization.
+RECORDS_PER_ORG = 25
+
+
+def _load(name: str) -> dict:
+    """Load a JSON seed file from the data directory."""
+    with open(_DATA_DIR / name, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _slug(text: str) -> str:
+    """Turn a role name into a username-safe slug, e.g. 'Billing Admin' -> 'billing_admin'."""
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+
+
+def seed() -> None:
+    if settings.ENVIRONMENT.lower() == "production":
+        raise SystemExit("Refusing to seed: ENVIRONMENT=production (this drops all tables).")
+
+    print("Dropping and recreating all tables...")
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+
+    risk_rules = _load("risk_rules.json")
+    role_policies = _load("role_policies.json")
+    field_perms = _load("role_field_permissions.json")
+
+    # Human-readable org names per domain.
+    org_names = {
+        "hospital": "City General Hospital",
+        "university": "UPES Demo University",
+        "banking": "National Finance Bank",
+    }
+
+    db = SessionLocal()
+    created_accounts: list[tuple[str, str, str]] = []  # (domain, username, role)
+
+    try:
+        for domain, (dataset_type, generator) in GENERATORS.items():
+            # --- Organization ---
+            org = Organization(name=org_names[domain], domain_type=DomainType(domain))
+            db.add(org)
+            db.flush()  # assigns org.id
+
+            # --- Global risk rules for this domain (org_id = None means shared default) ---
+            for rule in risk_rules.get(domain, []):
+                db.add(RiskRule(
+                    org_id=None,
+                    domain_type=domain,
+                    match_type=MatchType(rule["match_type"]),
+                    match_value=rule["match_value"],
+                    risk_level=RiskLevel(rule["risk_level"]),
+                    default_action=FieldAction(rule["default_action"]),
+                    is_active=True,
+                    description=rule.get("description"),
+                ))
+
+            # --- Roles + their policies + demo users ---
+            roles_by_name: dict[str, Role] = {}
+            for policy in role_policies.get(domain, []):
+                role_name = policy["role"]
+                if role_name not in roles_by_name:
+                    role = Role(org_id=org.id, name=role_name,
+                                description=f"{role_name} at {org.name}")
+                    db.add(role)
+                    db.flush()
+                    roles_by_name[role_name] = role
+
+                    # One demo user per role.
+                    username = _slug(role_name)
+                    user = User(
+                        org_id=org.id,
+                        username=username,
+                        email=f"{username}@{domain}.demo",
+                        password_hash=hash_password(DEMO_PASSWORD),
+                        full_name=role_name,
+                    )
+                    user.roles.append(role)
+                    db.add(user)
+                    created_accounts.append((domain, username, role_name))
+
+                # Role policy (risk ceiling fallback).
+                db.add(RolePolicy(
+                    role_id=roles_by_name[role_name].id,
+                    purpose=policy["purpose"],
+                    max_risk_level=RiskLevel(policy["max_risk_level"]),
+                ))
+
+            # --- Explicit field permissions (currently hospital/patient_record only) ---
+            perms_for_type = field_perms.get(dataset_type, {})
+            for role_name, field_map in perms_for_type.items():
+                role = roles_by_name.get(role_name)
+                if not role:
+                    continue
+                for field_name, action in field_map.items():
+                    db.add(RoleFieldPermission(
+                        role_id=role.id,
+                        dataset_type=dataset_type,
+                        field_name=field_name,
+                        action=FieldAction(action),
+                    ))
+
+            # --- Demo dataset of synthetic records ---
+            dataset = Dataset(
+                org_id=org.id,
+                name=f"{org_names[domain]} - demo {dataset_type}s",
+                dataset_type=dataset_type,
+                source_type=SourceType.MANUAL_ENTRY,
+                retention_expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+            )
+            db.add(dataset)
+            db.flush()
+            for _ in range(RECORDS_PER_ORG):
+                db.add(DatasetRecord(dataset_id=dataset.id, raw_data=generator()))
+
+            print(f"  seeded {domain}: org, {len(roles_by_name)} roles, "
+                  f"{len(risk_rules.get(domain, []))} rules, {RECORDS_PER_ORG} records")
+
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+    # Print demo credentials so the team can log in during the demo.
+    print("\nSeed complete. Demo accounts (password for all: "
+          f"{DEMO_PASSWORD}):")
+    print(f"  {'domain':<12}{'username':<22}{'role'}")
+    for domain, username, role in created_accounts:
+        print(f"  {domain:<12}{username:<22}{role}")
+
+
+if __name__ == "__main__":
+    seed()
