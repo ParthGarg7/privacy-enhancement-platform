@@ -1,0 +1,51 @@
+# ---- Secrets & environment ----
+# Real secrets live in .env (per environment) and must NEVER be committed.
+# Only .env.example (placeholder values) is tracked.
+.env
+.env.local
+.env.*.local
+*.env
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# ---- Databases (local dev artifacts) ----
+# SQLite files are local dev data; never commit them.
+*.db
+*.sqlite
+*.sqlite3
+backend/*.db
+
+# ---- Node / React ----
+node_modules/
+dist/
+dist-ssr/
+build/
+.vite/
+*.local
+
+# ---- Generated / output datasets ----
+# Transformation outputs and synthetic datasets are runtime artifacts.
+backend/output/
+backend/uploads/
+*.generated.csv
+
+# ---- Editor / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

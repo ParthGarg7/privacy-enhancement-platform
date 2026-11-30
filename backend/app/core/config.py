@@ -1,0 +1,50 @@
+"""
+Application settings, loaded from environment variables / the .env file.
+
+pydantic-settings reads values from the process environment and a local `.env`. Secrets never
+live in code — only in `.env` (git-ignored). This object is imported wherever config is needed.
+"""
+from __future__ import annotations
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # Tells pydantic-settings to read from a .env file, ignore unknown keys, be case-insensitive.
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", case_sensitive=False
+    )
+
+    # ---- Application ----
+    APP_NAME: str = "AI Privacy Enhancement Platform"
+    ENVIRONMENT: str = "development"
+    DEBUG: bool = True
+
+    # ---- Database ----
+    # Default keeps the app runnable with zero setup (SQLite file in the backend dir).
+    DATABASE_URL: str = "sqlite:///./privacy_platform.db"
+
+    # ---- Redis ----
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # ---- Security ----
+    JWT_SECRET_KEY: str = "dev-only-insecure-secret-change-me"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # ---- CORS ----
+    # Comma-separated string in .env; parsed to a list by the property below.
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    # ---- PII detection ----
+    SPACY_MODEL: str = "en_core_web_sm"
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Split the comma-separated CORS_ORIGINS string into a clean list."""
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+
+# Single shared settings instance imported across the app.
+settings = Settings()

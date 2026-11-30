@@ -1,0 +1,65 @@
+# Full stack, everything containerized: backend + frontend + Postgres + Redis.
+#
+# Used for CI/CD and deployment, where "runs anywhere / reproducible" matters more than
+# fast local reloads. For daily dev prefer docker-compose.dev.yml + native app processes.
+#
+# Usage (from repo root):
+#   docker compose -f docker/docker-compose.full.yml up --build
+#
+# NOTE: secrets here are placeholders; in real deployment inject them via the host's
+# secret manager / CI secrets, not hard-coded values.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pep_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pep_dev_password}
+      POSTGRES_DB: privacy_platform
+    volumes:
+      - pep_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pep_user -d privacy_platform"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg2://pep_user:${POSTGRES_PASSWORD:-pep_dev_password}@postgres:5432/privacy_platform
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change_me_in_deploy}
+      CORS_ORIGINS: http://localhost:5173
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  pep_pgdata:
