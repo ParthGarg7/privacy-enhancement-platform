@@ -1,0 +1,114 @@
+:root {
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --border: #e3e6ea;
+  --text: #1f2430;
+  --subtle: #6b7280;
+  --accent: #2b6cb0;
+  --allow: #1a7f44;
+  --allow-bg: #e7f5ec;
+  --mask: #b7791f;
+  --mask-bg: #fdf4e3;
+  --restrict: #c53030;
+  --restrict-bg: #fdecec;
+  --deny: #6b7280;
+  --deny-bg: #eef0f2;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+#root {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  min-height: 100vh;
+}
+
+/* ---- Login ---- */
+.login-wrap { display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; }
+.login-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 28px; width: 100%; max-width: 440px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+.login-card h1 { font-size: 20px; margin: 0 0 4px; }
+.subtle { color: var(--subtle); font-size: 14px; }
+.login-card form { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.login-card label { font-size: 13px; font-weight: 600; margin-top: 8px; }
+.login-card input {
+  padding: 9px 11px; border: 1px solid var(--border); border-radius: 7px; font-size: 14px;
+}
+.login-card button[type="submit"] {
+  margin-top: 14px; padding: 10px; border: 0; border-radius: 7px; background: var(--accent);
+  color: #fff; font-weight: 600; cursor: pointer;
+}
+.login-card button[disabled] { opacity: .6; cursor: default; }
+.error { color: var(--restrict); font-size: 13px; margin-top: 6px; }
+
+.demo-section { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 16px; }
+.demo-group { margin-bottom: 12px; }
+.demo-domain { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--subtle); margin-bottom: 6px; }
+.demo-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.demo-btn {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: #fff;
+  font-size: 13px; cursor: pointer;
+}
+.demo-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---- App shell ---- */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 20px;
+}
+.mode-tag { color: var(--subtle); font-size: 13px; margin-left: 12px; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.role-badge {
+  background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 4px 12px;
+  font-size: 13px; font-weight: 600;
+}
+.link-btn { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 14px; }
+
+.layout { display: flex; min-height: calc(100vh - 53px); }
+.sidebar { width: 240px; background: var(--panel); border-right: 1px solid var(--border); padding: 14px; }
+.sidebar-title { font-size: 13px; font-weight: 700; color: var(--subtle); margin-bottom: 10px; }
+.record-list { display: flex; flex-direction: column; gap: 4px; max-height: 80vh; overflow: auto; }
+.record-item {
+  text-align: left; padding: 8px 10px; border: 1px solid transparent; border-radius: 7px;
+  background: none; cursor: pointer; font-size: 14px;
+}
+.record-item:hover { background: var(--bg); }
+.record-item.active { background: #eef2ff; border-color: #c7d2fe; font-weight: 600; }
+
+.content { flex: 1; padding: 24px 28px; }
+.placeholder { color: var(--subtle); padding: 40px; text-align: center; }
+
+.view-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.view-header h2 { margin: 0 0 4px; font-size: 18px; }
+.summary { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.chip-allow { background: var(--allow-bg); color: var(--allow); }
+.chip-mask { background: var(--mask-bg); color: var(--mask); }
+.chip-restrict { background: var(--restrict-bg); color: var(--restrict); }
+.chip-deny { background: var(--deny-bg); color: var(--deny); }
+
+/* ---- Field table ---- */
+.fields { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.fields th, .fields td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.fields th { background: #fafbfc; color: var(--subtle); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.fields tr:last-child td { border-bottom: 0; }
+.field-name { font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #374151; }
+.value { font-variant-numeric: tabular-nums; }
+.value-restrict, .value-deny { color: var(--subtle); font-style: italic; }
+.value-mask { color: var(--mask); letter-spacing: .02em; }
+
+.risk, .access { border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+.risk-low { background: #eef0f2; color: #4b5563; }
+.risk-medium { background: var(--mask-bg); color: var(--mask); }
+.risk-high { background: #fde8e8; color: #b42318; }
+.risk-restricted { background: #fce7f3; color: #9d174d; }
+
+.access-allow { color: var(--allow); }
+.access-mask { color: var(--mask); }
+.access-restrict { color: var(--restrict); }
+.access-deny { color: var(--deny); }
+
+.note { color: var(--subtle); font-size: 13px; margin-top: 16px; max-width: 760px; line-height: 1.5; }
