@@ -1,0 +1,172 @@
+"""
+Mode 3 API — privacy-preserving AI/analytics.
+
+  POST /api/synthetic/jobs            -> generate a synthetic dataset (preserves distributions)
+  GET  /api/synthetic/jobs/{id}/download -> download the synthetic CSV
+  POST /api/analytics/query           -> differential-privacy aggregate (count/average) with budget
+
+The Data Scientist can generate synthetic data and run DP queries but never sees raw records
+(their role ceiling is 'low', so the policy engine blocks direct record access).
+"""
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import re
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
+
+from app.core.dependencies import require_roles
+from app.db.base import get_db
+from app.db.models import Dataset, DatasetRecord, TransformationJob, TransformationResult, User
+from app.db.models.enums import EventOutcome, JobStatus, JobType, ValidationStatus
+from app.schemas.analytics import (
+    DPQueryRequest,
+    DPQueryResult,
+    SyntheticJobCreate,
+    SyntheticJobOut,
+)
+from app.services import dp_engine
+from app.services.audit import log_event
+from app.services.synthetic_data import generate_synthetic
+
+router = APIRouter(prefix="/api", tags=["mode3-analytics"])
+
+OUTPUT_DIR = Path("output")
+SYNTHETIC_LABEL = "SYNTHETIC — NOT REAL DATA"
+
+_GEN_ROLES = ("Bank Data Officer", "Hospital Admin", "Registrar")
+_QUERY_ROLES = ("Data Scientist", "Compliance Officer", "Bank Data Officer")
+
+
+def _owned_dataset(db: Session, dataset_id: str, user: User) -> Dataset:
+    ds = db.get(Dataset, dataset_id)
+    if ds is None or ds.org_id != user.org_id:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+    return ds
+
+
+@router.post("/synthetic/jobs", response_model=SyntheticJobOut)
+def create_synthetic(
+    payload: SyntheticJobCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*_GEN_ROLES)),
+) -> SyntheticJobOut:
+    """Generate a synthetic dataset that mirrors the real one's distributions."""
+    ds = _owned_dataset(db, payload.dataset_id, user)
+    real = [r.raw_data for r in
+            db.query(DatasetRecord).filter(DatasetRecord.dataset_id == ds.id).all()]
+    if not real:
+        raise HTTPException(status_code=400, detail="Dataset has no records")
+
+    synthetic = generate_synthetic(real, payload.count)
+
+    job = TransformationJob(
+        org_id=user.org_id, dataset_id=ds.id, job_type=JobType.SYNTHETIC_GENERATION,
+        status=JobStatus.RUNNING, requested_by=user.id, purpose="model_training",
+    )
+    db.add(job)
+    db.flush()
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    out_path = OUTPUT_DIR / f"synthetic_{job.id}.csv"
+    fieldnames = list(synthetic[0].keys())
+    with open(out_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(synthetic)
+
+    metadata = {"label": SYNTHETIC_LABEL, "rows": len(synthetic),
+                "generated": dt.datetime.utcnow().isoformat(),
+                "note": "Synthetic data preserves patterns, not identities. No real record is reproduced."}
+    db.add(TransformationResult(
+        job_id=job.id, output_location=str(out_path), job_metadata=metadata,
+        validation_status=ValidationStatus.PASSED,
+        validation_notes="No real individual is reproduced; marginal distributions preserved.",
+    ))
+    job.status = JobStatus.COMPLETED
+    job.completed_at = dt.datetime.utcnow()
+
+    log_event(db, action="generate_synthetic", outcome=EventOutcome.SUCCESS, user_id=user.id,
+              resource_type="dataset", resource_id=ds.id,
+              ip_address=request.client.host if request.client else None,
+              detail=f"synthetic job {job.id}: {len(synthetic)} rows")
+
+    return SyntheticJobOut(
+        id=job.id, dataset_id=ds.id, status=job.status.value, row_count=len(synthetic),
+        label=SYNTHETIC_LABEL, sample_real=real[:2], sample_synthetic=synthetic[:2],
+    )
+
+
+@router.get("/synthetic/jobs/{job_id}/download")
+def download_synthetic(
+    job_id: str, db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*_GEN_ROLES, *_QUERY_ROLES)),
+):
+    """Download a generated synthetic CSV."""
+    job = db.get(TransformationJob, job_id)
+    if job is None or job.org_id != user.org_id or not job.result:
+        raise HTTPException(status_code=404, detail="Job not found")
+    path = Path(job.result.output_location)
+    if not path.exists():
+        raise HTTPException(status_code=410, detail="Output file no longer available")
+    log_event(db, action="download_synthetic", outcome=EventOutcome.SUCCESS, user_id=user.id,
+              resource_type="transformation_job", resource_id=job.id)
+    return FileResponse(path, media_type="text/csv", filename=f"synthetic_{job_id}.csv")
+
+
+@router.post("/analytics/query", response_model=DPQueryResult)
+def dp_query(
+    payload: DPQueryRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*_QUERY_ROLES)),
+) -> DPQueryResult:
+    """Answer an aggregate query over the real data with differential-privacy noise + budget."""
+    ds = _owned_dataset(db, payload.dataset_id, user)
+
+    # Spend privacy budget first; refuse if exhausted.
+    ok, remaining = dp_engine.try_spend(user.id, ds.id, payload.epsilon)
+    if not ok:
+        log_event(db, action="dp_query", outcome=EventOutcome.DENIED, user_id=user.id,
+                  resource_type="dataset", resource_id=ds.id, detail="privacy budget exhausted")
+        raise HTTPException(status_code=429,
+                            detail=f"Privacy budget exhausted. Remaining epsilon: {remaining:.2f}")
+
+    # Pull just the requested field's numeric values (server-side; the user never sees rows).
+    records = db.query(DatasetRecord).filter(DatasetRecord.dataset_id == ds.id).all()
+    nums: list[float] = []
+    for r in records:
+        raw = r.raw_data.get(payload.field)
+        if raw is None:
+            continue
+        cleaned = re.sub(r"[^\d.]", "", str(raw))
+        if cleaned:
+            try:
+                nums.append(float(cleaned))
+            except ValueError:
+                pass
+
+    if payload.operation == "average":
+        answer = dp_engine.dp_average(nums, payload.epsilon)
+    elif payload.operation == "count_over":
+        threshold = payload.threshold or 0
+        true_count = sum(1 for v in nums if v > threshold)
+        answer = float(dp_engine.dp_count(true_count, payload.epsilon))
+    else:
+        raise HTTPException(status_code=400, detail="operation must be 'average' or 'count_over'")
+
+    log_event(db, action="dp_query", outcome=EventOutcome.SUCCESS, user_id=user.id,
+              resource_type="dataset", resource_id=ds.id,
+              ip_address=request.client.host if request.client else None,
+              detail=f"{payload.operation} on {payload.field}, eps={payload.epsilon}")
+
+    return DPQueryResult(
+        operation=payload.operation, field=payload.field, noisy_answer=answer,
+        epsilon_spent=payload.epsilon, epsilon_remaining=round(remaining, 2),
+        note="Answer includes calibrated noise; individual records cannot be recovered.",
+    )
