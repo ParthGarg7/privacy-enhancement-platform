@@ -32,6 +32,54 @@ export interface User {
   full_name: string;
   is_active: boolean;
   roles: string[];
+  domain_type: "hospital" | "university" | "banking" | string;
+  organization: string;
+}
+
+// ---- Mode 2 (sharing) ----
+export interface SharePreviewField {
+  field_name: string;
+  risk_level: string;
+  entity_types: string[];
+  suggested_action: string;
+  sample_value: string;
+}
+export interface SharePreview {
+  dataset_id: string;
+  dataset_type: string;
+  record_count: number;
+  fields: SharePreviewField[];
+}
+export interface ShareJob {
+  id: string;
+  dataset_id: string;
+  status: string;
+  purpose: string;
+  validation_status: string;
+  validation_notes: string;
+  record_count: number;
+  metadata: Record<string, unknown>;
+  sample_before: Record<string, unknown>;
+  sample_after: Record<string, unknown>;
+}
+
+// ---- Mode 3 (synthetic + DP) ----
+export interface SyntheticJob {
+  id: string;
+  dataset_id: string;
+  status: string;
+  row_count: number;
+  label: string;
+  sample_real: Record<string, unknown>[];
+  sample_synthetic: Record<string, unknown>[];
+}
+export interface DPResult {
+  operation: string;
+  field: string;
+  noisy_answer: number;
+  epsilon_spent: number;
+  epsilon_remaining: number;
+  note: string;
 }
 
 export interface Dataset {
@@ -99,6 +147,63 @@ export async function getRecords(datasetId: string): Promise<RecordSummary[]> {
 
 export async function viewRecord(recordId: string): Promise<RecordView> {
   return (await api.get(`/api/records/${recordId}`)).data;
+}
+
+// ---- Mode 2 calls ----
+export async function sharingPreview(datasetId: string): Promise<SharePreview> {
+  return (await api.post("/api/sharing/preview", { dataset_id: datasetId })).data;
+}
+export async function createRelease(
+  datasetId: string,
+  purpose: string,
+  fieldPlan: Record<string, { action: string; readable?: boolean; bucket_size?: number }>
+): Promise<ShareJob> {
+  return (
+    await api.post("/api/sharing/jobs", {
+      dataset_id: datasetId,
+      purpose,
+      field_plan: fieldPlan,
+    })
+  ).data;
+}
+export function releaseDownloadUrl(jobId: string): string {
+  return `/api/sharing/jobs/${jobId}/download`;
+}
+
+// ---- Mode 3 calls ----
+export async function createSynthetic(datasetId: string, count: number): Promise<SyntheticJob> {
+  return (await api.post("/api/synthetic/jobs", { dataset_id: datasetId, count })).data;
+}
+export function syntheticDownloadUrl(jobId: string): string {
+  return `/api/synthetic/jobs/${jobId}/download`;
+}
+export async function dpQuery(
+  datasetId: string,
+  field: string,
+  operation: "average" | "count_over",
+  epsilon: number,
+  threshold?: number
+): Promise<DPResult> {
+  return (
+    await api.post("/api/analytics/query", {
+      dataset_id: datasetId,
+      field,
+      operation,
+      epsilon,
+      threshold,
+    })
+  ).data;
+}
+
+// Trigger a browser download for an authenticated file endpoint (adds the bearer token).
+export async function downloadFile(url: string, filename: string) {
+  const res = await api.get(url, { responseType: "blob" });
+  const blobUrl = window.URL.createObjectURL(res.data);
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = filename;
+  a.click();
+  window.URL.revokeObjectURL(blobUrl);
 }
 
 export default api;

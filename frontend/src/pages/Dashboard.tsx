@@ -1,7 +1,7 @@
 // Main Mode 1 demo page: pick a record and see it rendered through the privacy pipeline
 // for the signed-in role. The same record shown to different roles looks different.
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import Layout from "../components/Layout";
 import {
   getDatasets,
   getRecords,
@@ -17,7 +17,6 @@ const DECISION_LABEL: Record<string, string> = {
 };
 
 export default function Dashboard() {
-  const { user, signOut } = useAuth();
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [records, setRecords] = useState<RecordSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -42,20 +41,7 @@ export default function Dashboard() {
   }, [selectedId]);
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div>
-          <strong>Privacy Enhancement Platform</strong>
-          <span className="mode-tag">Mode 1 · Internal Privacy Protection</span>
-        </div>
-        <div className="topbar-right">
-          <span className="role-badge">
-            {user?.roles.join(", ") || "no role"}
-          </span>
-          <button className="link-btn" onClick={signOut}>Sign out</button>
-        </div>
-      </header>
-
+    <Layout modeLabel="Mode 1 · Internal Privacy Protection">
       <div className="layout">
         <aside className="sidebar">
           <div className="sidebar-title">
@@ -142,6 +128,6 @@ export default function Dashboard() {
           )}
         </main>
       </div>
-    </div>
+    </Layout>
   );
 }
