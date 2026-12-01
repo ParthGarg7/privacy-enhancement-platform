@@ -41,6 +41,8 @@ class UserOut(BaseModel):
     full_name: str
     is_active: bool
     roles: list[str]
+    domain_type: str            # hospital | university | banking — the UI routes on this
+    organization: str
 
     @classmethod
     def from_model(cls, user) -> "UserOut":
@@ -52,4 +54,6 @@ class UserOut(BaseModel):
             full_name=user.full_name,
             is_active=user.is_active,
             roles=[r.name for r in user.roles],
+            domain_type=user.organization.domain_type.value if user.organization else "",
+            organization=user.organization.name if user.organization else "",
         )
