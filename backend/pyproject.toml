@@ -2,7 +2,6 @@
 name = "privacy-enhancement-platform"
 version = "0.1.0"
 description = "AI-assisted data privacy enhancement platform (PII detection, RBAC, PETs)"
-readme = "../README.md"
 requires-python = ">=3.10"
 
 # Runtime dependencies. Pins are lower-bounds; lock exact versions with `uv lock`.
