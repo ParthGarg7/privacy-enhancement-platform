@@ -15,9 +15,11 @@ Workflow helpers:
 """
 from __future__ import annotations
 
-import hashlib
 import re
 from dataclasses import dataclass, field as dc_field
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hmac as crypto_hmac
 
 from app.services.pii_detection import detect_in_record
 from app.services.risk_engine import FieldRisk
@@ -66,6 +68,7 @@ def _smart_bucket(field_name: str, value: str) -> int:
 class PseudonymMap:
     """Keeps pseudonyms stable within a single release (same value -> same token)."""
     salt: str
+    secret: str = ""   # server secret that keys the HMAC for hashed pseudonyms
     _counters: dict[str, int] = dc_field(default_factory=dict)
     _seen: dict[tuple[str, str], str] = dc_field(default_factory=dict)
 
@@ -80,7 +83,11 @@ class PseudonymMap:
             label_base = re.sub(r"[^A-Za-z]", "", field_name).title() or "Entity"
             token = f"{label_base}_{n:03d}"
         else:
-            digest = hashlib.sha256((self.salt + value).encode()).hexdigest()[:8].upper()
+            # Keyed HMAC-SHA256 (cryptography): unlike a plain unkeyed hash, the token
+            # cannot be reproduced by hashing a guessed value without the server secret.
+            h = crypto_hmac.HMAC(self.secret.encode("utf-8"), hashes.SHA256())
+            h.update((self.salt + value).encode("utf-8"))
+            digest = h.finalize().hex()[:8].upper()
             token = f"{field_name.upper()[:4]}_{digest}"
         self._seen[key] = token
         return token
@@ -171,9 +178,24 @@ def apply_field(field_name: str, value, action: str, params: dict, pmap: Pseudon
     return value  # unknown action -> passthrough (defensive)
 
 
-def build_release(records: list[dict], field_plan: dict[str, dict], salt: str) -> list[dict]:
-    """Apply the plan to every record, producing the transformed rows (removed fields dropped)."""
-    pmap = PseudonymMap(salt=salt)
+def build_release(
+    records: list[dict],
+    field_plan: dict[str, dict],
+    salt: str,
+    secret: str | None = None,
+) -> list[dict]:
+    """Apply the plan to every record, producing the transformed rows (removed fields dropped).
+
+    `secret` keys the HMAC used for hashed pseudonyms; when omitted it is read from
+    settings.PSEUDONYMISATION_SECRET so API callers need not pass it explicitly.
+    """
+    if secret is None:
+        try:
+            from app.core.config import settings
+            secret = settings.PSEUDONYMISATION_SECRET
+        except Exception:
+            secret = ""
+    pmap = PseudonymMap(salt=salt, secret=secret)
     out_rows: list[dict] = []
     for raw in records:
         row: dict = {}
