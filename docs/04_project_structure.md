@@ -1,6 +1,6 @@
 # Project Structure & Git Workflow
 
-Single repository (not a GitHub org) — `ai-privacy-platform`. Monorepo: backend, frontend, and
+Single repository (not a GitHub org) - `ai-privacy-platform`. Monorepo: backend, frontend, and
 docker config live together so the whole team works from one place and one history.
 
 ## Folder Layout
@@ -72,10 +72,10 @@ ai-privacy-platform/
 │   └── Dockerfile
 │
 ├── docker/
-│   ├── docker-compose.dev.yml      # Redis + Postgres ONLY — used during daily development
-│   └── docker-compose.full.yml     # everything containerized — CI / deployment
+│   ├── docker-compose.dev.yml      # Redis + Postgres ONLY - used during daily development
+│   └── docker-compose.full.yml     # everything containerized - CI / deployment
 │
-├── docs/                           # this folder — all planning docs
+├── docs/                           # this folder - all planning docs
 │   ├── 01_scenarios_and_dpdp.md
 │   ├── 02_database_schema.md
 │   ├── 03_risk_rules_engine.md
@@ -84,7 +84,7 @@ ai-privacy-platform/
 │   └── 06_tech_stack_and_admin_decisions.md
 │
 ├── .github/
-│   └── workflows/                  # GitHub Actions — added at CI/CD stage
+│   └── workflows/                  # GitHub Actions - added at CI/CD stage
 │
 ├── .gitignore
 ├── .env.example                    # top-level, if any shared vars
@@ -98,14 +98,14 @@ mismatches between frontend/backend, multiple CI configs). Monorepo keeps it sim
 
 ## Branching Convention
 
-- `main` — protected. Always deployable/demoable. No direct pushes.
-- `dev` — integration branch. Feature branches merge here first; `main` gets updated from `dev`
+- `main` - protected. Always deployable/demoable. No direct pushes.
+- `dev` - integration branch. Feature branches merge here first; `main` gets updated from `dev`
   at milestones (e.g. before a demo/submission).
 - Feature branches: `feature/<module-name>`, e.g. `feature/auth`, `feature/pii-detection`,
   `feature/mode1-ui`, `feature/risk-engine`.
 - Fix branches: `fix/<short-description>`.
 - Every feature branch → Pull Request into `dev` → at least one other teammate reviews/approves
-  → merge. Even solo, open the PR anyway — it's a clean record of what changed and why, and
+  → merge. Even solo, open the PR anyway - it's a clean record of what changed and why, and
   matches how real teams work (useful to mention in your report).
 
 ## Team Split Suggestion (adjust to your actual team)
@@ -119,9 +119,9 @@ mismatches between frontend/backend, multiple CI configs). Monorepo keeps it sim
 | Docker/DevOps/CI | 1 person (can overlap with backend owner) |
 
 Each module lives in its own folder (see layout above) specifically so two people editing
-different modules rarely touch the same file — reduces merge conflicts.
+different modules rarely touch the same file - reduces merge conflicts.
 
-## .gitignore essentials (critical — prevents secrets/junk from reaching GitHub)
+## .gitignore essentials (critical - prevents secrets/junk from reaching GitHub)
 ```
 .env
 .env.local

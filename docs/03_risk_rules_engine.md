@@ -1,4 +1,4 @@
-# Risk Rules Engine — Design & Starter Config
+# Risk Rules Engine - Design & Starter Config
 
 ## Design
 
@@ -16,20 +16,20 @@ for each detected field:
 
 Because rules are rows, not `if/else` chains:
 - Admin can edit/add/disable rules later through the admin panel (writes to `risk_rules`, validated, logged)
-- New fields in a new domain just need new rule rows — no code change
+- New fields in a new domain just need new rule rows - no code change
 - You (and I) can review/adjust the starter set below before any of it gets implemented
 
-This is the **basic version** — it covers exact field-name matches and known entity types. It
+This is the **basic version** - it covers exact field-name matches and known entity types. It
 does not yet do fuzzy/context-aware scoring (e.g. "a 10-digit number near the word 'contact' is
 probably a phone"). That's a reasonable v2 enhancement, and the schema already leaves room for it
 (`match_type: regex_pattern` entries can get more sophisticated later without a schema change).
 
 ## Priority order when multiple rules match
-1. `field_name` exact match (most specific — e.g. a rule just for `diagnosis`)
-2. `entity_type` match (from NER/regex detection — e.g. anything tagged `PERSON`)
+1. `field_name` exact match (most specific - e.g. a rule just for `diagnosis`)
+2. `entity_type` match (from NER/regex detection - e.g. anything tagged `PERSON`)
 3. `regex_pattern` match (fallback pattern scan)
 
-## Starter Rule Set — Hospital
+## Starter Rule Set - Hospital
 
 ```json
 [
@@ -51,7 +51,7 @@ probably a phone"). That's a reasonable v2 enhancement, and the schema already l
 ]
 ```
 
-## Starter Rule Set — University
+## Starter Rule Set - University
 
 ```json
 [
@@ -72,7 +72,7 @@ probably a phone"). That's a reasonable v2 enhancement, and the schema already l
 ]
 ```
 
-## Starter Rule Set — Banking
+## Starter Rule Set - Banking
 
 ```json
 [
@@ -92,7 +92,7 @@ probably a phone"). That's a reasonable v2 enhancement, and the schema already l
 ]
 ```
 
-## Role Policy Defaults (role_policies table — the "what's the ceiling" fallback)
+## Role Policy Defaults (role_policies table - the "what's the ceiling" fallback)
 
 These set a default max-risk-level per role+purpose. `role_field_permissions` (exact overrides
 from the scenarios doc) takes priority when present; this is the fallback for anything not
@@ -109,13 +109,13 @@ explicitly listed.
 | University | Placement Officer | campus_placement | medium |
 | University | External Recruiter | campus_placement | low |
 | Banking | Bank Data Officer | data_preparation | high |
-| Banking | Data Scientist | fraud_model_training | low (synthetic/DP only — never sees "high"+ real data) |
+| Banking | Data Scientist | fraud_model_training | low (synthetic/DP only - never sees "high"+ real data) |
 | Banking | Compliance Officer | oversight | medium |
 
 ## Status
 
-**This is a starter set for you to review.** Nothing here is final — tell me which rows to
+**This is a starter set for you to review.** Nothing here is final - tell me which rows to
 change, add, or remove per scenario, and I'll update this file before we write the engine code
 against it. Once approved, this JSON becomes the DB seed data (`seed_risk_rules.py` /
 `seed_role_policies.py`), so changing your mind later is just editing rows through the admin
-panel — not touching code.
+panel - not touching code.

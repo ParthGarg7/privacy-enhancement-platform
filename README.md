@@ -3,9 +3,9 @@
 A web-based platform that detects personally identifiable information (PII), classifies privacy
 risk, enforces role- and purpose-based access control (RBAC), and applies privacy-enhancing
 transformations. It demonstrates engineering practices aligned with India's Digital Personal Data
-Protection Act, 2023 (DPDP) — it does **not** claim legal compliance.
+Protection Act, 2023 (DPDP) - it does **not** claim legal compliance.
 
-> Academic major project — School of Computer Science, University of Petroleum & Energy Studies.
+> Academic major project - School of Computer Science, University of Petroleum & Energy Studies.
 
 ## The three modes
 
@@ -15,7 +15,7 @@ Protection Act, 2023 (DPDP) — it does **not** claim legal compliance.
 | **2. Privacy-Preserving Sharing** | University | Produces a transformed "release candidate" dataset safe to share externally |
 | **3. Privacy-Preserving AI/Analytics** | Banking | Generates synthetic data for model training; optional differential-privacy aggregates |
 
-The same engine runs all three — domain differences are **data** (seed rules, roles, records),
+The same engine runs all three - domain differences are **data** (seed rules, roles, records),
 not code.
 
 ## Tech stack
@@ -34,7 +34,7 @@ not code.
 backend/    FastAPI app, services, models, tests
 frontend/   React + Vite app
 docker/     docker-compose.dev.yml (infra) and docker-compose.full.yml (everything)
-docs/       Design docs — scenarios, schema, risk rules, auth, decisions
+docs/       Design docs - scenarios, schema, risk rules, auth, decisions
 ```
 
 See [`docs/`](docs/) for the full design: scenarios & DPDP mapping, database schema, the risk-rules
@@ -44,7 +44,7 @@ engine, project structure, auth/WebSocket/secrets, and tech-stack decisions.
 
 > Full setup instructions will expand as modules land. Baseline below.
 
-### 1. Infrastructure (Postgres + Redis) — optional for SQLite-only dev
+### 1. Infrastructure (Postgres + Redis) - optional for SQLite-only dev
 ```bash
 docker compose -f docker/docker-compose.dev.yml up -d
 ```
@@ -79,7 +79,7 @@ If the model is absent, detection falls back to regex only (the app still runs).
 ## Security notes
 
 - Secrets live in `.env` (git-ignored); only `.env.example` is committed.
-- Passwords hashed with Argon2id — never stored or logged in plaintext.
+- Passwords hashed with Argon2id - never stored or logged in plaintext.
 - RBAC is enforced **server-side** on every protected operation.
 - No raw PII is written to logs or audit events.
 - All demonstration data is **synthetic**.

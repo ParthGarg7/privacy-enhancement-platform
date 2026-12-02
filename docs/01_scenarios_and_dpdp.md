@@ -4,12 +4,12 @@ This document is the single source of truth for the three operating modes: who t
 what fields exist, what risk level each field gets, what each role is allowed to see, and how
 each mode ties back to India's Digital Personal Data Protection Act, 2023 (DPDP).
 
-Nothing here is legally binding — the project demonstrates engineering practices *aligned with*
+Nothing here is legally binding - the project demonstrates engineering practices *aligned with*
 DPDP principles, not legal certification (see SRS §1.1, §2.6).
 
 ---
 
-## MODE 1 — Internal Privacy Protection — Domain: HOSPITAL
+## MODE 1 - Internal Privacy Protection - Domain: HOSPITAL
 
 ### Story
 City General Hospital has one patient-record system. Different staff need different levels of
@@ -70,7 +70,7 @@ their role + stated purpose allows.
 - Shown: Patient ID, Full Name, Insurance Provider, Insurance Policy No., Billing Amount
 - Restricted: Aadhaar, Diagnosis, Medication, Allergies
 
-**Hospital Admin** — sees everything by default, but Aadhaar stays masked even for Admin unless
+**Hospital Admin** - sees everything by default, but Aadhaar stays masked even for Admin unless
 explicitly requested with a logged reason. Admin also sees the audit log and configures rules.
 
 ### Mode 1 Flow
@@ -81,15 +81,15 @@ explicitly requested with a logged reason. Admin also sees the audit log and con
 5. Policy engine checks role + purpose → per-field decision (show/mask/restrict)
 6. Screen renders record with appropriate masking + a summary panel
    ("12 fields detected, 5 shown, 3 masked, 4 restricted")
-7. Security event logged: `{role, user_id, record_id, fields_shown, timestamp}` — no raw PII in the log
+7. Security event logged: `{role, user_id, record_id, fields_shown, timestamp}` - no raw PII in the log
 
 ---
 
-## MODE 2 — Privacy-Preserving Data Sharing — Domain: UNIVERSITY
+## MODE 2 - Privacy-Preserving Data Sharing - Domain: UNIVERSITY
 
 ### Story
 A university's placement cell needs to share a student dataset with an external recruiter for
-campus placement. The recruiter needs academic performance and skills — not Aadhaar, parent
+campus placement. The recruiter needs academic performance and skills - not Aadhaar, parent
 details, phone numbers, or hostel assignment.
 
 ### Roles
@@ -115,7 +115,7 @@ details, phone numbers, or hostel assignment.
 | CGPA | 8.4 | Academic | Medium |
 | Attendance % | 78% | Academic | Medium |
 | Backlogs | 0 | Academic | Medium |
-| Scholarship | Merit — ₹50,000/yr | Financial | Medium |
+| Scholarship | Merit - ₹50,000/yr | Financial | Medium |
 | Hostel Room | Block A, Room 312 | Location | Low |
 | Parent Name | Suresh Nair | Person Name | High |
 | Parent Phone | +91-88776-65544 | Phone | High |
@@ -152,7 +152,7 @@ Re-identification may be possible with external data."*
 
 ---
 
-## MODE 3 — Privacy-Preserving AI/Analytics — Domain: BANKING
+## MODE 3 - Privacy-Preserving AI/Analytics - Domain: BANKING
 
 ### Story
 A bank's data science team needs to train a fraud-detection model but cannot use real customer
@@ -194,7 +194,7 @@ statistical patterns, or answers aggregate questions with differential privacy.
    - Preserve statistical distributions (amount spread, time-of-day patterns, transaction-type ratios)
    - Preserve correlations (e.g. unusual-hour + high-amount → flagged pattern ratio preserved)
    - Break any 1-to-1 mapping to real customers
-5. Output: synthetic CSV labelled `SYNTHETIC — NOT REAL CUSTOMER DATA`
+5. Output: synthetic CSV labelled `SYNTHETIC - NOT REAL CUSTOMER DATA`
 6. Data Scientist trains on the synthetic set
 
 ### Sub-feature B: Differential Privacy Aggregate Queries (optional, if feasible)
@@ -226,4 +226,4 @@ prevent many narrow queries from reverse-engineering individual records.
 ### DPDP Compliance Dashboard (Admin-only screen)
 A small dashboard summarizing: purpose-tagged access %, fields masked this period, encryption
 status, audit event count, datasets past retention date, active consent records, pending deletion
-requests. This demonstrates engineering alignment with DPDP — it does not certify legal compliance.
+requests. This demonstrates engineering alignment with DPDP - it does not certify legal compliance.

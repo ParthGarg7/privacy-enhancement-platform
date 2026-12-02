@@ -1,10 +1,10 @@
 # Database Schema
 
 One schema serves all three domains (Hospital / University / Banking). Domain differences are
-**data**, not structure — an `organizations.domain_type` column plus domain-specific `risk_rules`
+**data**, not structure - an `organizations.domain_type` column plus domain-specific `risk_rules`
 and `role_policies` rows. This is what lets the same engine run all three modes.
 
-Engine: SQLAlchemy models, works unchanged against SQLite (dev) or PostgreSQL (prod/heavy load) —
+Engine: SQLAlchemy models, works unchanged against SQLite (dev) or PostgreSQL (prod/heavy load) -
 only the connection string in `.env` changes. Redis is separate (see bottom of this doc) and holds
 no permanent relational data.
 
@@ -45,7 +45,7 @@ organizations ──< users ──< user_roles >── roles ──< role_field_
 | org_id | FK → organizations | |
 | username | string, unique | |
 | email | string, unique | |
-| password_hash | string | Argon2id/bcrypt — never store plaintext |
+| password_hash | string | Argon2id/bcrypt - never store plaintext |
 | full_name | string | |
 | is_active | bool | |
 | created_at | timestamp | |
@@ -65,7 +65,7 @@ organizations ──< users ──< user_roles >── roles ──< role_field_
 | role_id | FK → roles | many-to-many: a user could hold >1 role |
 
 ### role_field_permissions
-The core of the policy engine — per role, per field, what action applies.
+The core of the policy engine - per role, per field, what action applies.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -77,7 +77,7 @@ The core of the policy engine — per role, per field, what action applies.
 | purpose_scope | string, nullable | e.g. only applies when purpose = `billing` |
 
 ### role_policies
-Simpler fallback/default when no explicit field permission exists — "what's the max risk level
+Simpler fallback/default when no explicit field permission exists - "what's the max risk level
 this role can see by default for this purpose."
 
 | Column | Type | Notes |
@@ -112,7 +112,7 @@ working across all three very different record shapes.
 
 ### detections
 Output of the PII detection service (regex + NER) run against a record's fields. Does **not**
-store the raw matched text — only type/location/confidence — so the detection log itself can't
+store the raw matched text - only type/location/confidence - so the detection log itself can't
 leak PII.
 
 | Column | Type | Notes |
@@ -140,7 +140,7 @@ The configurable rule engine. Admin-editable. See `03_risk_rules_engine.md` for 
 | description | text | |
 
 ### risk_labels
-The result of applying `risk_rules` to a specific `detections` row — cached so we don't
+The result of applying `risk_rules` to a specific `detections` row - cached so we don't
 re-evaluate rules every read.
 
 | Column | Type | Notes |
@@ -151,7 +151,7 @@ re-evaluate rules every read.
 | risk_level | enum | |
 
 ### access_requests
-Logged every time a user asks to view/share/transform a record — this is what the policy engine
+Logged every time a user asks to view/share/transform a record - this is what the policy engine
 evaluates against.
 
 | Column | Type | Notes |
@@ -200,7 +200,7 @@ Mode 2 (sharing) and Mode 3 (synthetic/DP) both produce a job.
 | validation_notes | text | e.g. "pseudonym consistency checked; no direct identifiers remain" |
 
 ### security_events
-The audit trail — applies to every mode, every access, every transformation.
+The audit trail - applies to every mode, every access, every transformation.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -213,7 +213,7 @@ The audit trail — applies to every mode, every access, every transformation.
 | timestamp | timestamp | |
 | ip_address | string, nullable | |
 
-**Rule: no raw PII values ever go into this table — only metadata.**
+**Rule: no raw PII values ever go into this table - only metadata.**
 
 ### consent_records (demo)
 | Column | Type | Notes |
@@ -245,5 +245,5 @@ The audit trail — applies to every mode, every access, every transformation.
 | Live event pub/sub (feeds WebSocket broadcasts to Admin dashboard) | Redis pub/sub | Decouples the backend process that does the work from the one pushing to browsers |
 | Transformation job *live* progress (while running, before it's `completed`) | Redis (then synced to Postgres/SQLite on completion) | Fast read for progress bars, permanent record once done |
 
-Migrations: use **Alembic** (SQLAlchemy's migration tool) from day one, even on SQLite — this
+Migrations: use **Alembic** (SQLAlchemy's migration tool) from day one, even on SQLite - this
 makes the eventual SQLite→PostgreSQL move and any schema changes trivial and trackable in git.
