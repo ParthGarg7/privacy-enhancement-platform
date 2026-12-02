@@ -17,6 +17,9 @@ class Organization(UUIDMixin, TimestampMixin, Base):
     domain_type: Mapped[DomainType] = mapped_column(
         SAEnum(DomainType, native_enum=False, length=20), nullable=False
     )
+    # Shared signup key: a new member must present this to register under this institution.
+    # Admins are provisioned separately and cannot be self-registered.
+    registration_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     # Relationships (back-populated from the child models).
     users: Mapped[list["User"]] = relationship(back_populates="organization")

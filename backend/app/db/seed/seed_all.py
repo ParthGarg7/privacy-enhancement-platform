@@ -72,9 +72,16 @@ def seed() -> None:
 
     # Human-readable org names per domain.
     org_names = {
-        "hospital": "City General Hospital",
+        "hospital": "Last Hope Hospital",
         "university": "UPES Demo University",
         "banking": "National Finance Bank",
+    }
+    # Shared signup keys per institution (demo values). A new member must enter the matching
+    # key to register. Printed at the end of seeding so the team can test signup.
+    org_keys = {
+        "hospital": "LASTHOPE-HMS-2024",
+        "university": "UPES-REG-2024",
+        "banking": "NFB-SEC-2024",
     }
 
     db = SessionLocal()
@@ -83,7 +90,8 @@ def seed() -> None:
     try:
         for domain, (dataset_type, generator) in GENERATORS.items():
             # --- Organization ---
-            org = Organization(name=org_names[domain], domain_type=DomainType(domain))
+            org = Organization(name=org_names[domain], domain_type=DomainType(domain),
+                               registration_key=org_keys[domain])
             db.add(org)
             db.flush()  # assigns org.id
 
@@ -174,6 +182,11 @@ def seed() -> None:
     print(f"  {'domain':<12}{'username':<22}{'role'}")
     for domain, username, role in created_accounts:
         print(f"  {domain:<12}{username:<22}{role}")
+
+    # Print institution signup keys (needed to register a new member).
+    print("\nInstitution signup keys (enter when registering a new member):")
+    for domain, name in org_names.items():
+        print(f"  {name:<24}{org_keys[domain]}")
 
 
 if __name__ == "__main__":

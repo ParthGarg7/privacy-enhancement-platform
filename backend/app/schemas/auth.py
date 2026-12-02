@@ -21,6 +21,19 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class SignupRequest(BaseModel):
+    """
+    Self-registration under an institution. Requires the institution's shared key, and the
+    chosen role must not be an admin role (admins are provisioned separately).
+    """
+    org_id: str
+    username: str = Field(min_length=3, max_length=100)
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str = Field(min_length=1, max_length=200)
+    role_name: str
+    registration_key: str
+
+
 class TokenResponse(BaseModel):
     """Returned on successful login/refresh."""
     access_token: str
@@ -37,7 +50,8 @@ class UserOut(BaseModel):
     id: str
     org_id: str
     username: str
-    email: EmailStr
+    # Plain str (not EmailStr): auto-generated signup emails use a reserved internal domain.
+    email: str
     full_name: str
     is_active: bool
     roles: list[str]

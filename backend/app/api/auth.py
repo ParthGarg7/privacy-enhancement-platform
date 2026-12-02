@@ -32,6 +32,7 @@ from app.schemas.auth import (
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
+    SignupRequest,
     TokenResponse,
     UserOut,
 )
@@ -74,6 +75,63 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserOut
     db.commit()
     db.refresh(user)
     return UserOut.from_model(user)
+
+
+@router.post("/signup", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
+    """
+    Register a new member of an institution using its shared signup key, then auto-login.
+    The chosen role cannot be an admin role.
+    """
+    org = db.get(Organization, payload.org_id)
+    if org is None:
+        raise HTTPException(status_code=404, detail="Institution not found")
+
+    # Verify the institution signup key.
+    if not org.registration_key or payload.registration_key.strip() != org.registration_key:
+        log_event(db, action="signup", outcome=EventOutcome.DENIED,
+                  resource_type="organization", resource_id=org.id,
+                  ip_address=request.client.host if request.client else None,
+                  detail="invalid institution key")
+        raise HTTPException(status_code=403, detail="Invalid institution key")
+
+    # Admin roles cannot be self-registered.
+    if "admin" in payload.role_name.lower():
+        raise HTTPException(status_code=403, detail="Cannot self-register as an admin")
+
+    # The role must exist in this institution.
+    role = db.query(Role).filter(
+        Role.org_id == org.id, Role.name == payload.role_name
+    ).first()
+    if role is None:
+        raise HTTPException(status_code=400, detail="Unknown role for this institution")
+
+    # Enforce unique username (email is derived from username + domain).
+    email = f"{payload.username.lower()}@{org.domain_type.value}.local"
+    clash = db.query(User).filter(
+        or_(User.username == payload.username, User.email == email)
+    ).first()
+    if clash:
+        raise HTTPException(status_code=409, detail="Username already taken")
+
+    user = User(
+        org_id=org.id, username=payload.username, email=email,
+        password_hash=hash_password(payload.password), full_name=payload.full_name,
+    )
+    user.roles.append(role)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    log_event(db, action="signup", outcome=EventOutcome.SUCCESS, user_id=user.id,
+              resource_type="organization", resource_id=org.id,
+              ip_address=request.client.host if request.client else None,
+              detail=f"registered as {role.name}")
+
+    # Auto-login the new member.
+    access, _ = create_access_token(user.id, roles=[role.name])
+    refresh, _ = create_refresh_token(user.id)
+    return TokenResponse(access_token=access, refresh_token=refresh)
 
 
 @router.post("/login", response_model=TokenResponse)
