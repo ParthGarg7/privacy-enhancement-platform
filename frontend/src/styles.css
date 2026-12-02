@@ -54,6 +54,39 @@ body { margin: 0; }
 }
 .demo-btn:hover { border-color: var(--accent); color: var(--accent); }
 
+/* ---- Landing / hero ---- */
+.landing { max-width: 960px; margin: 0 auto; padding: 56px 16px; }
+.landing-head { text-align: center; margin-bottom: 32px; }
+.landing-head h1 { font-size: 26px; margin: 0 0 4px; }
+.mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.mode-card {
+  text-align: left; background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 22px; cursor: pointer; transition: border-color .15s, transform .15s;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.mode-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.mode-number { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+.mode-title { font-size: 17px; font-weight: 700; }
+.mode-domain { font-size: 13px; color: var(--subtle); }
+.mode-blurb { font-size: 13px; color: var(--text); margin-top: 6px; line-height: 1.45; }
+.mode-cta { margin-top: 10px; color: var(--accent); font-weight: 600; font-size: 14px; }
+
+/* ---- Onboarding controls ---- */
+.back-link { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; padding: 0 0 10px; }
+.primary-btn {
+  margin-top: 14px; padding: 10px; border: 0; border-radius: 7px; background: var(--accent);
+  color: #fff; font-weight: 600; cursor: pointer; width: 100%; font-size: 14px;
+}
+.primary-btn[disabled] { opacity: .6; cursor: default; }
+.institution-select, form select {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 7px;
+  font-size: 14px; background: #fff; margin-top: 4px;
+}
+.tabs { display: flex; gap: 6px; margin: 14px 0 6px; border-bottom: 1px solid var(--border); }
+.tab { background: none; border: 0; padding: 8px 14px; cursor: pointer; font-size: 14px; color: var(--subtle); border-bottom: 2px solid transparent; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.subtle.small { font-size: 12px; margin-top: 10px; }
+
 /* ---- App shell ---- */
 .topbar {
   display: flex; justify-content: space-between; align-items: center;

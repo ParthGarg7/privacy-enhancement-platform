@@ -133,6 +133,34 @@ export async function getMe(): Promise<User> {
   return (await api.get("/api/auth/me")).data;
 }
 
+// ---- Onboarding: institutions + signup ----
+export interface Institution {
+  id: string;
+  name: string;
+  domain_type: string;
+}
+
+export async function getInstitutions(mode: string): Promise<Institution[]> {
+  return (await api.get("/api/institutions", { params: { mode } })).data;
+}
+
+export async function getInstitutionRoles(orgId: string): Promise<string[]> {
+  return (await api.get(`/api/institutions/${orgId}/roles`)).data;
+}
+
+export async function signup(payload: {
+  org_id: string;
+  username: string;
+  password: string;
+  full_name: string;
+  role_name: string;
+  registration_key: string;
+}) {
+  const res = await api.post("/api/auth/signup", payload);
+  localStorage.setItem("access_token", res.data.access_token);
+  localStorage.setItem("refresh_token", res.data.refresh_token);
+}
+
 export async function getDemoAccounts(): Promise<DemoAccount[]> {
   return (await api.get("/api/meta/demo-accounts")).data;
 }

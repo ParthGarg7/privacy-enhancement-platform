@@ -4,10 +4,20 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import * as apiClient from "../api/client";
 import type { User } from "../api/client";
 
+interface SignUpPayload {
+  org_id: string;
+  username: string;
+  password: string;
+  full_name: string;
+  role_name: string;
+  registration_key: string;
+}
+
 interface AuthState {
   user: User | null;
   loading: boolean;
   signIn: (usernameOrEmail: string, password: string) => Promise<void>;
+  signUp: (payload: SignUpPayload) => Promise<void>;
   signOut: () => void;
 }
 
@@ -39,13 +49,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await apiClient.getMe());
   }
 
+  async function signUp(payload: SignUpPayload) {
+    await apiClient.signup(payload);
+    setUser(await apiClient.getMe());
+  }
+
   function signOut() {
     apiClient.logout();
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );
