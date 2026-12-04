@@ -2,7 +2,7 @@
 // Pick a scenario -> the per-field plan pre-fills -> edit any field and watch the data change
 // live. Left panel = original data, right panel = transformed data, then the release version
 // (what the recipient actually receives) with a download.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Layout from "../components/Layout";
 import {
   getDatasets,
@@ -35,7 +35,6 @@ export default function SharingWorkflow() {
   const [transformed, setTransformed] = useState<TransformResult | null>(null);
   const [job, setJob] = useState<ShareJob | null>(null);
   const [busy, setBusy] = useState(false);
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load the dataset, its raw records, and the scenarios once.
   useEffect(() => {
@@ -47,16 +46,10 @@ export default function SharingWorkflow() {
     getSharingScenarios().then(setScenarios).catch(() => setScenarios([]));
   }, []);
 
-  // Re-transform (debounced) whenever the plan changes, so the right panel updates live.
+  // Re-transform immediately whenever the plan changes, so the right panel updates with no delay.
   useEffect(() => {
     if (!dataset || Object.keys(plan).length === 0) return;
-    if (debounce.current) clearTimeout(debounce.current);
-    debounce.current = setTimeout(() => {
-      transformRecords(dataset.id, buildFieldPlan(plan)).then(setTransformed).catch(() => undefined);
-    }, 250);
-    return () => {
-      if (debounce.current) clearTimeout(debounce.current);
-    };
+    transformRecords(dataset.id, buildFieldPlan(plan)).then(setTransformed).catch(() => undefined);
   }, [plan, dataset]);
 
   async function pickScenario(s: SharingScenario) {
