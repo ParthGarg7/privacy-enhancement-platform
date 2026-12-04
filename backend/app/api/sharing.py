@@ -182,8 +182,10 @@ def create_job(
 ) -> ShareJobOut:
     """Transform all records per the field plan, validate, and store the release CSV."""
     ds = _get_owned_dataset(db, payload.dataset_id, user)
+    # Order by created_at so the pseudonym numbering matches the live client-side preview.
     records = [r.raw_data for r in
-               db.query(DatasetRecord).filter(DatasetRecord.dataset_id == ds.id).all()]
+               db.query(DatasetRecord).filter(DatasetRecord.dataset_id == ds.id)
+               .order_by(DatasetRecord.created_at).all()]
     if not records:
         raise HTTPException(status_code=400, detail="Dataset has no records")
 
