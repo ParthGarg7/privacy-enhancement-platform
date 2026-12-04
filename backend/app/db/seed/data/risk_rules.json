@@ -28,7 +28,6 @@
     {"match_type": "field_name", "match_value": "cgpa", "risk_level": "medium", "default_action": "show"},
     {"match_type": "field_name", "match_value": "attendance_percent", "risk_level": "medium", "default_action": "show"},
     {"match_type": "field_name", "match_value": "backlogs", "risk_level": "medium", "default_action": "show"},
-    {"match_type": "field_name", "match_value": "hostel_room", "risk_level": "low", "default_action": "show"},
     {"match_type": "field_name", "match_value": "department", "risk_level": "low", "default_action": "show"},
     {"match_type": "field_name", "match_value": "semester", "risk_level": "low", "default_action": "show"},
     {"match_type": "entity_type", "match_value": "PERSON", "risk_level": "high", "default_action": "mask"},

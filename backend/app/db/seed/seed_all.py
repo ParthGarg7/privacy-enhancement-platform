@@ -73,7 +73,7 @@ def seed() -> None:
     # Human-readable org names per domain.
     org_names = {
         "hospital": "Last Hope Hospital",
-        "university": "UPES Demo University",
+        "university": "Central University",
         "banking": "National Finance Bank",
     }
     # Shared signup keys per institution (demo values). A new member must enter the matching

@@ -19,7 +19,6 @@
         "attendance_percent": {"action": "generalize", "bucket_size": 10},
         "backlogs": {"action": "keep"},
         "scholarship": {"action": "remove"},
-        "hostel_room": {"action": "remove"},
         "parent_name": {"action": "remove"},
         "parent_phone": {"action": "remove"}
       }
@@ -42,7 +41,6 @@
         "attendance_percent": {"action": "remove"},
         "backlogs": {"action": "remove"},
         "scholarship": {"action": "remove"},
-        "hostel_room": {"action": "remove"},
         "parent_name": {"action": "remove"},
         "parent_phone": {"action": "remove"}
       }
@@ -65,7 +63,6 @@
         "attendance_percent": {"action": "remove"},
         "backlogs": {"action": "remove"},
         "scholarship": {"action": "remove"},
-        "hostel_room": {"action": "remove"},
         "parent_name": {"action": "remove"},
         "parent_phone": {"action": "remove"}
       }
