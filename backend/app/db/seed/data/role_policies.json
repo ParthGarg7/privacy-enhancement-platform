@@ -8,9 +8,7 @@
     {"role": "Hospital Admin", "purpose": "administration", "max_risk_level": "high"}
   ],
   "university": [
-    {"role": "Registrar",          "purpose": "data_preparation", "max_risk_level": "high"},
-    {"role": "Placement Officer",  "purpose": "campus_placement", "max_risk_level": "medium"},
-    {"role": "External Recruiter", "purpose": "campus_placement", "max_risk_level": "low"}
+    {"role": "Registrar", "purpose": "data_preparation", "max_risk_level": "high"}
   ],
   "banking": [
     {"role": "Bank Data Officer",   "purpose": "data_preparation",      "max_risk_level": "high"},

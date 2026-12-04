@@ -49,3 +49,7 @@ backend/uploads/
 .DS_Store
 Thumbs.db
 *.swp
+
+# ---- Personal reference docs (local only, not tracked) ----
+Mode1_Access_Code_Guide.docx
+*.local.docx

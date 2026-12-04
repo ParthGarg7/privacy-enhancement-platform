@@ -11,6 +11,14 @@ class FieldPlanItem(BaseModel):
     bucket_size: int | None = None    # generalize: band width
 
 
+class ScenarioOut(BaseModel):
+    """A Mode 2 sharing scenario (a real-world purpose with a default field plan)."""
+    id: str
+    name: str
+    purpose: str
+    description: str
+
+
 class SharePreviewField(BaseModel):
     field_name: str
     risk_level: str
