@@ -31,12 +31,13 @@ from app.db.models import (
 )
 from app.db.models.enums import EventOutcome, JobStatus, JobType, ValidationStatus
 from app.schemas.sharing import (
+    ScenarioOut,
     SharePreviewField,
     SharePreviewOut,
     ShareJobCreate,
     ShareJobOut,
 )
-from app.services import sharing
+from app.services import sharing, sharing_scenarios
 from app.services.audit import log_event
 from app.services.pii_detection import detect_in_record
 from app.services.risk_engine import assess_record, load_active_rules
@@ -46,8 +47,8 @@ router = APIRouter(prefix="/api/sharing", tags=["mode2-sharing"])
 # Release CSVs are written here (git-ignored). Created on first use.
 OUTPUT_DIR = Path("output")
 
-# Roles permitted to prepare/transform data for sharing.
-_PREP_ROLES = ("Registrar", "Placement Officer", "Bank Data Officer", "Hospital Admin")
+# Roles permitted to prepare/transform data for sharing (one per domain that uses Mode 2).
+_PREP_ROLES = ("Registrar", "Bank Data Officer", "Hospital Admin")
 
 
 def _get_owned_dataset(db: Session, dataset_id: str, user: User) -> Dataset:
@@ -57,14 +58,32 @@ def _get_owned_dataset(db: Session, dataset_id: str, user: User) -> Dataset:
     return ds
 
 
+@router.get("/scenarios", response_model=list[ScenarioOut])
+def list_scenarios(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*_PREP_ROLES)),
+) -> list[ScenarioOut]:
+    """List the sharing scenarios available for this org's dataset type."""
+    ds = db.query(Dataset).filter(Dataset.org_id == user.org_id).first()
+    if ds is None:
+        return []
+    return [ScenarioOut(**s) for s in sharing_scenarios.list_scenarios(ds.dataset_type)]
+
+
 @router.post("/preview", response_model=SharePreviewOut)
 def preview(
     body: dict,
     db: Session = Depends(get_db),
     user: User = Depends(require_roles(*_PREP_ROLES)),
 ) -> SharePreviewOut:
-    """Detect PII on a sample record and propose a transformation plan."""
+    """
+    Detect PII on a sample record and propose a per-field plan.
+
+    If a scenario_id is supplied, the scenario's default plan drives the suggested actions;
+    otherwise the risk-based auto-suggestion is used. The admin can still override any field.
+    """
     dataset_id = body.get("dataset_id")
+    scenario_id = body.get("scenario_id")
     ds = _get_owned_dataset(db, dataset_id, user)
 
     records = db.query(DatasetRecord).filter(DatasetRecord.dataset_id == ds.id).all()
@@ -75,7 +94,15 @@ def preview(
     detections = detect_in_record(sample)
     rules = load_active_rules(db, user.organization.domain_type.value, org_id=user.org_id)
     risk = assess_record(sample, detections, rules)
-    plan = sharing.suggest_field_plan(sample, detections, risk)
+
+    # Scenario plan takes priority; fall back to the risk-based auto-suggestion per field.
+    auto_plan = sharing.suggest_field_plan(sample, detections, risk)
+    scenario_plan = sharing_scenarios.plan_for(ds.dataset_type, scenario_id) if scenario_id else {}
+
+    def action_for(field: str) -> str:
+        if field in scenario_plan:
+            return scenario_plan[field]["action"]
+        return auto_plan.get(field, {"action": "keep"})["action"]
 
     entities_by_field: dict[str, set[str]] = {}
     for d in detections:
@@ -86,7 +113,7 @@ def preview(
             field_name=fname,
             risk_level=(risk[fname].risk_level.value if fname in risk else "low"),
             entity_types=sorted(entities_by_field.get(fname, set())),
-            suggested_action=plan[fname]["action"],
+            suggested_action=action_for(fname),
             sample_value=str(sample.get(fname, "")),
         )
         for fname in sample.keys()

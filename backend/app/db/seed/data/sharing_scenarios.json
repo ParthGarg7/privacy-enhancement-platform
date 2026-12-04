@@ -1,0 +1,74 @@
+{
+  "_comment": "Mode 2 sharing scenarios. Each scenario is a real-world sharing purpose with a default per-field plan (keep | pseudonymise | remove | generalize). The admin picks a scenario, the panel pre-fills these actions, and the admin can override any field before generating the release. Note how the SAME dataset shares DIFFERENT fields depending on purpose (e.g. CGPA is kept for placement but removed for certification; student_id is kept for certification but pseudonymised for placement).",
+  "student_record": [
+    {
+      "id": "placement",
+      "name": "Campus Placement",
+      "purpose": "campus_placement",
+      "description": "Share shortlisting data with a hiring company during campus recruitment.",
+      "plan": {
+        "student_id": {"action": "pseudonymise", "readable": true},
+        "full_name": {"action": "keep"},
+        "email": {"action": "keep"},
+        "phone": {"action": "keep"},
+        "date_of_birth": {"action": "remove"},
+        "aadhaar_number": {"action": "remove"},
+        "department": {"action": "keep"},
+        "semester": {"action": "keep"},
+        "cgpa": {"action": "keep"},
+        "attendance_percent": {"action": "generalize", "bucket_size": 10},
+        "backlogs": {"action": "keep"},
+        "scholarship": {"action": "remove"},
+        "hostel_room": {"action": "remove"},
+        "parent_name": {"action": "remove"},
+        "parent_phone": {"action": "remove"}
+      }
+    },
+    {
+      "id": "competition",
+      "name": "Competition / Hackathon",
+      "purpose": "competition",
+      "description": "Share a minimal participant list with an external contest or hackathon organiser.",
+      "plan": {
+        "student_id": {"action": "pseudonymise", "readable": true},
+        "full_name": {"action": "keep"},
+        "email": {"action": "keep"},
+        "phone": {"action": "remove"},
+        "date_of_birth": {"action": "remove"},
+        "aadhaar_number": {"action": "remove"},
+        "department": {"action": "keep"},
+        "semester": {"action": "keep"},
+        "cgpa": {"action": "remove"},
+        "attendance_percent": {"action": "remove"},
+        "backlogs": {"action": "remove"},
+        "scholarship": {"action": "remove"},
+        "hostel_room": {"action": "remove"},
+        "parent_name": {"action": "remove"},
+        "parent_phone": {"action": "remove"}
+      }
+    },
+    {
+      "id": "certification",
+      "name": "External Certification (e.g. AWS, Google)",
+      "purpose": "certification_enrollment",
+      "description": "Share enrolment data with an external certification partner (for example AWS or Google) to create free certification accounts. Fields are an illustrative default; each partner's actual requirements differ.",
+      "plan": {
+        "student_id": {"action": "keep"},
+        "full_name": {"action": "keep"},
+        "email": {"action": "keep"},
+        "phone": {"action": "remove"},
+        "date_of_birth": {"action": "remove"},
+        "aadhaar_number": {"action": "remove"},
+        "department": {"action": "keep"},
+        "semester": {"action": "keep"},
+        "cgpa": {"action": "remove"},
+        "attendance_percent": {"action": "remove"},
+        "backlogs": {"action": "remove"},
+        "scholarship": {"action": "remove"},
+        "hostel_room": {"action": "remove"},
+        "parent_name": {"action": "remove"},
+        "parent_phone": {"action": "remove"}
+      }
+    }
+  ]
+}
