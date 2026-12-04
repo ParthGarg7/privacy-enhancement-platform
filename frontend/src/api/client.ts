@@ -183,12 +183,44 @@ export async function viewRecord(recordId: string): Promise<RecordView> {
   return (await api.get(`/api/records/${recordId}`)).data;
 }
 
+// A field plan sent to the backend: per field, an action plus optional params.
+export type FieldPlan = Record<string, { action: string; readable?: boolean; bucket_size?: number }>;
+
+export interface RawRecords {
+  dataset_id: string;
+  fields: string[];
+  rows: Record<string, unknown>[];
+}
+export interface TransformResult {
+  rows: Record<string, unknown>[];
+  removed_fields: string[];
+  kept_fields: string[];
+  validation: { status: string; notes: string };
+}
+
 // ---- Mode 2 calls ----
 export async function getSharingScenarios(): Promise<SharingScenario[]> {
   return (await api.get("/api/sharing/scenarios")).data;
 }
 export async function sharingPreview(datasetId: string, scenarioId?: string): Promise<SharePreview> {
   return (await api.post("/api/sharing/preview", { dataset_id: datasetId, scenario_id: scenarioId })).data;
+}
+export async function getRawRecords(datasetId: string): Promise<RawRecords> {
+  return (await api.get("/api/sharing/records", { params: { dataset_id: datasetId } })).data;
+}
+export async function transformRecords(datasetId: string, fieldPlan: FieldPlan): Promise<TransformResult> {
+  return (await api.post("/api/sharing/transform", { dataset_id: datasetId, field_plan: fieldPlan })).data;
+}
+
+// Build the full field plan (with params) from a simple field -> action map.
+export function buildFieldPlan(plan: Record<string, string>): FieldPlan {
+  const out: FieldPlan = {};
+  for (const [field, action] of Object.entries(plan)) {
+    out[field] = { action };
+    if (action === "pseudonymise") out[field].readable = true;
+    if (action === "generalize") out[field].bucket_size = 10;
+  }
+  return out;
 }
 export async function createRelease(
   datasetId: string,

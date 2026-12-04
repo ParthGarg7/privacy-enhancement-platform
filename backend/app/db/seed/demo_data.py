@@ -85,7 +85,6 @@ def generate_student_record() -> dict:
         "attendance_percent": random.randint(55, 100),
         "backlogs": random.randint(0, 4),
         "scholarship": random.choice(["None", "Merit - ₹50,000/yr", "Need-based - ₹30,000/yr"]),
-        "hostel_room": f"Block {random.choice('ABCD')}, Room {random.randint(100, 499)}",
         "parent_name": fake.name(),
         "parent_phone": _phone(),
     }
