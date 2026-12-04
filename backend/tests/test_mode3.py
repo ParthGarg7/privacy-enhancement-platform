@@ -67,3 +67,12 @@ def test_budget_refuses_when_exhausted():
     ok2, remaining = dp_engine.try_spend(u, d, 0.5)
     assert ok2 is False
     assert remaining <= 0.01
+
+
+def test_dp_group_aggregate_returns_one_answer_per_group():
+    groups = {"UPI Transfer": [100.0, 200.0, 300.0], "NEFT": [1000.0, 2000.0]}
+    out = dp_engine.dp_group_aggregate(
+        groups, epsilon=1.0, operation="average", lower=0, upper=5000
+    )
+    assert set(out.keys()) == {"UPI Transfer", "NEFT"}
+    assert all(isinstance(v, float) for v in out.values())

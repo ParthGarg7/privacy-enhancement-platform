@@ -24,6 +24,8 @@ from app.db.base import get_db
 from app.db.models import Dataset, DatasetRecord, TransformationJob, TransformationResult, User
 from app.db.models.enums import EventOutcome, JobStatus, JobType, ValidationStatus
 from app.schemas.analytics import (
+    DPGroupQueryRequest,
+    DPGroupQueryResult,
     DPQueryRequest,
     DPQueryResult,
     SyntheticJobCreate,
@@ -168,5 +170,63 @@ def dp_query(
     return DPQueryResult(
         operation=payload.operation, field=payload.field, noisy_answer=answer,
         epsilon_spent=payload.epsilon, epsilon_remaining=round(remaining, 2),
-        note="Answer includes calibrated noise; individual records cannot be recovered.",
+        mechanism="Laplace", delta=0.0,
+        note="(epsilon, 0)-differential privacy via the Laplace mechanism. The answer includes "
+             "calibrated noise so individual records cannot be recovered. Limitation: accuracy "
+             "drops as epsilon shrinks; repeated queries are capped by the privacy budget.",
+    )
+
+
+@router.post("/analytics/group-query", response_model=DPGroupQueryResult)
+def dp_group_query(
+    payload: DPGroupQueryRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*_QUERY_ROLES)),
+) -> DPGroupQueryResult:
+    """DP aggregate of a numeric field broken down by a category, with noise per group."""
+    ds = _owned_dataset(db, payload.dataset_id, user)
+    if payload.operation not in ("average", "count_over"):
+        raise HTTPException(status_code=400, detail="operation must be 'average' or 'count_over'")
+
+    # Disjoint groups -> parallel composition -> spend epsilon ONCE for the whole breakdown.
+    ok, remaining = dp_engine.try_spend(user.id, ds.id, payload.epsilon)
+    if not ok:
+        log_event(db, action="dp_group_query", outcome=EventOutcome.DENIED, user_id=user.id,
+                  resource_type="dataset", resource_id=ds.id, detail="privacy budget exhausted")
+        raise HTTPException(status_code=429,
+                            detail=f"Privacy budget exhausted. Remaining epsilon: {remaining:.2f}")
+
+    records = db.query(DatasetRecord).filter(DatasetRecord.dataset_id == ds.id).all()
+    groups: dict[str, list[float]] = {}
+    for r in records:
+        gval = r.raw_data.get(payload.group_by)
+        raw = r.raw_data.get(payload.field)
+        if gval is None or raw is None:
+            continue
+        cleaned = re.sub(r"[^\d.]", "", str(raw))
+        if cleaned:
+            try:
+                groups.setdefault(str(gval), []).append(float(cleaned))
+            except ValueError:
+                pass
+
+    answers = dp_engine.dp_group_aggregate(
+        groups, payload.epsilon, payload.operation,
+        lower=payload.lower, upper=payload.upper, threshold=payload.threshold or 0.0,
+    )
+
+    log_event(db, action="dp_group_query", outcome=EventOutcome.SUCCESS, user_id=user.id,
+              resource_type="dataset", resource_id=ds.id,
+              ip_address=request.client.host if request.client else None,
+              detail=f"{payload.operation} on {payload.field} by {payload.group_by}, "
+                     f"{len(answers)} groups, eps={payload.epsilon}")
+
+    return DPGroupQueryResult(
+        operation=payload.operation, field=payload.field, group_by=payload.group_by,
+        groups=answers, epsilon_spent=payload.epsilon, epsilon_remaining=round(remaining, 2),
+        mechanism="Laplace", delta=0.0,
+        note="(epsilon, 0)-differential privacy via the Laplace mechanism. Each group's answer "
+             "includes calibrated noise; the whole grouped breakdown costs one epsilon "
+             "(parallel composition). Limitation: small groups are noisier.",
     )

@@ -37,4 +37,29 @@ class DPQueryResult(BaseModel):
     noisy_answer: float
     epsilon_spent: float
     epsilon_remaining: float
+    mechanism: str = "Laplace"      # the DP mechanism used (SRS: document the implementation)
+    delta: float = 0.0              # Laplace gives pure (epsilon, 0)-DP, so delta is 0
+    note: str
+
+
+class DPGroupQueryRequest(BaseModel):
+    dataset_id: str
+    field: str                       # numeric field to aggregate
+    group_by: str                    # categorical field to break the answer down by
+    operation: str                   # "count_over" | "average"
+    threshold: float | None = None   # for count_over
+    epsilon: float = Field(default=1.0, gt=0, le=5.0)
+    lower: float | None = None       # public bounds for "average" (clamped)
+    upper: float | None = None
+
+
+class DPGroupQueryResult(BaseModel):
+    operation: str
+    field: str
+    group_by: str
+    groups: dict[str, float]         # category value -> noisy answer
+    epsilon_spent: float
+    epsilon_remaining: float
+    mechanism: str = "Laplace"      # the DP mechanism used (SRS: document the implementation)
+    delta: float = 0.0              # Laplace gives pure (epsilon, 0)-DP, so delta is 0
     note: str

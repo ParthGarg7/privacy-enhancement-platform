@@ -64,7 +64,39 @@ def dp_average(
         rng = (max(values) - min(values)) or 1.0
     true_mean = sum(clamped) / n
     sensitivity = rng / n
-    return round(true_mean + _laplace(sensitivity / epsilon), 2)
+    noisy = true_mean + _laplace(sensitivity / epsilon)
+    # Post-processing a DP output is "free" (costs no privacy budget): clamp the noisy mean back
+    # into the public bounds so the answer stays plausible (e.g. a balance can't be negative).
+    if lower is not None and upper is not None:
+        noisy = min(max(noisy, lower), upper)
+    return round(noisy, 2)
+
+
+def dp_group_aggregate(
+    groups: dict[str, list[float]],
+    epsilon: float,
+    operation: str,
+    lower: float | None = None,
+    upper: float | None = None,
+    threshold: float = 0.0,
+) -> dict[str, float]:
+    """
+    Differentially private aggregate PER GROUP (e.g. average amount per merchant category).
+
+    Groups are disjoint (each record is in exactly one group), so by the PARALLEL COMPOSITION
+    property of differential privacy the whole breakdown costs epsilon ONCE, not epsilon per
+    group. Each group's answer gets its own independent Laplace noise.
+    """
+    out: dict[str, float] = {}
+    for key, values in groups.items():
+        if operation == "average":
+            out[key] = dp_average(values, epsilon, lower, upper)
+        elif operation == "count_over":
+            true_count = sum(1 for v in values if v > threshold)
+            out[key] = float(dp_count(true_count, epsilon))
+        else:
+            raise ValueError("operation must be 'average' or 'count_over'")
+    return out
 
 
 def _budget_key(user_id: str, dataset_id: str) -> str:
