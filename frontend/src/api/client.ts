@@ -37,6 +37,12 @@ export interface User {
 }
 
 // ---- Mode 2 (sharing) ----
+export interface SharingScenario {
+  id: string;
+  name: string;
+  purpose: string;
+  description: string;
+}
 export interface SharePreviewField {
   field_name: string;
   risk_level: string;
@@ -178,8 +184,11 @@ export async function viewRecord(recordId: string): Promise<RecordView> {
 }
 
 // ---- Mode 2 calls ----
-export async function sharingPreview(datasetId: string): Promise<SharePreview> {
-  return (await api.post("/api/sharing/preview", { dataset_id: datasetId })).data;
+export async function getSharingScenarios(): Promise<SharingScenario[]> {
+  return (await api.get("/api/sharing/scenarios")).data;
+}
+export async function sharingPreview(datasetId: string, scenarioId?: string): Promise<SharePreview> {
+  return (await api.post("/api/sharing/preview", { dataset_id: datasetId, scenario_id: scenarioId })).data;
 }
 export async function createRelease(
   datasetId: string,
