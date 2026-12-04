@@ -35,16 +35,34 @@ def dp_count(true_count: int, epsilon: float) -> int:
     return max(0, round(noisy))
 
 
-def dp_average(values: list[float], epsilon: float, value_range: float | None = None) -> float:
+def dp_average(
+    values: list[float],
+    epsilon: float,
+    lower: float | None = None,
+    upper: float | None = None,
+) -> float:
     """
-    Noisy average. The sensitivity of a mean over n records is about range/n, so we add
-    Laplace noise at that scale. Returns the noisy mean (None-safe: 0.0 for empty input).
+    Noisy average with bounded sensitivity.
+
+    DP must know how much a single record can move the mean; that depends on the value range.
+    If PUBLIC bounds [lower, upper] are supplied, each value is first CLAMPED into that range and
+    the sensitivity is (upper - lower) / n -- this reveals nothing about the real spread of the
+    data. If no bounds are supplied we fall back to the data's own min/max (convenient, but using
+    the real spread leaks a little information, so public bounds are preferred in real use).
+    None-safe: returns 0.0 for empty input.
     """
     if not values:
         return 0.0
     n = len(values)
-    true_mean = sum(values) / n
-    rng = value_range if value_range is not None else (max(values) - min(values)) or 1.0
+    if lower is not None and upper is not None:
+        if upper < lower:
+            lower, upper = upper, lower
+        clamped = [min(max(v, lower), upper) for v in values]
+        rng = (upper - lower) or 1.0
+    else:
+        clamped = values
+        rng = (max(values) - min(values)) or 1.0
+    true_mean = sum(clamped) / n
     sensitivity = rng / n
     return round(true_mean + _laplace(sensitivity / epsilon), 2)
 

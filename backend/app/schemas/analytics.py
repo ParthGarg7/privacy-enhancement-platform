@@ -25,6 +25,10 @@ class DPQueryRequest(BaseModel):
     operation: str                   # "count_over" | "average"
     threshold: float | None = None   # for count_over: count records with field > threshold
     epsilon: float = Field(default=1.0, gt=0, le=5.0)
+    # Public bounds for the "average" operation: values are clamped into [lower, upper]
+    # so one record's influence (and the DP noise) is bounded without using the real spread.
+    lower: float | None = None
+    upper: float | None = None
 
 
 class DPQueryResult(BaseModel):

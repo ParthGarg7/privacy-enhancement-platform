@@ -152,7 +152,7 @@ def dp_query(
                 pass
 
     if payload.operation == "average":
-        answer = dp_engine.dp_average(nums, payload.epsilon)
+        answer = dp_engine.dp_average(nums, payload.epsilon, lower=payload.lower, upper=payload.upper)
     elif payload.operation == "count_over":
         threshold = payload.threshold or 0
         true_count = sum(1 for v in nums if v > threshold)
