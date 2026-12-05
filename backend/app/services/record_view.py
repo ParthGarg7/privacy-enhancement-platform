@@ -19,7 +19,7 @@ from app.db.models import (
     RolePolicy,
     User,
 )
-from app.db.models.enums import EventOutcome, FieldAction, PolicyDecisionEnum, RiskLevel
+from app.db.models.enums import EventOutcome, FieldAction, RiskLevel
 from app.services import transformation
 from app.services.audit import log_event
 from app.services.pii_detection import detect_in_record

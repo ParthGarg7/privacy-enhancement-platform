@@ -208,9 +208,6 @@ export async function sharingPreview(datasetId: string, scenarioId?: string): Pr
 export async function getRawRecords(datasetId: string): Promise<RawRecords> {
   return (await api.get("/api/sharing/records", { params: { dataset_id: datasetId } })).data;
 }
-export async function transformRecords(datasetId: string, fieldPlan: FieldPlan): Promise<TransformResult> {
-  return (await api.post("/api/sharing/transform", { dataset_id: datasetId, field_plan: fieldPlan })).data;
-}
 
 // Build the full field plan (with params) from a simple field -> action map.
 export function buildFieldPlan(plan: Record<string, string>): FieldPlan {
