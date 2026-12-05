@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import analytics, auth, datasets, institutions, meta, sharing
+from app.api import admin, analytics, auth, datasets, institutions, meta, sharing
 from app.core.config import settings
 from app.services.pii_detection import warm as warm_detection
 
@@ -50,6 +50,7 @@ app.include_router(datasets.router)
 app.include_router(meta.router)
 app.include_router(sharing.router)
 app.include_router(analytics.router)
+app.include_router(admin.router)
 
 
 @app.get("/api/health", tags=["health"])

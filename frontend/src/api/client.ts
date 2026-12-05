@@ -184,6 +184,26 @@ export async function getDemoAccounts(): Promise<DemoAccount[]> {
   return (await api.get("/api/meta/demo-accounts")).data;
 }
 
+// ---- Mode 1 admin: role x field access matrix ----
+export interface MatrixCell { action: string; explicit: boolean; }
+export interface FieldInfo { name: string; risk_level: string; }
+export interface FieldMatrix {
+  dataset_type: string;
+  organization: string;
+  fields: FieldInfo[];
+  roles: string[];
+  actions: string[];
+  matrix: Record<string, Record<string, MatrixCell>>;
+}
+export async function getFieldMatrix(): Promise<FieldMatrix> {
+  return (await api.get("/api/admin/field-matrix")).data;
+}
+export async function updateFieldMatrix(
+  updates: { role_name: string; field_name: string; action: string }[]
+): Promise<FieldMatrix> {
+  return (await api.put("/api/admin/field-matrix", { updates })).data;
+}
+
 export async function getDatasets(): Promise<Dataset[]> {
   return (await api.get("/api/datasets")).data;
 }

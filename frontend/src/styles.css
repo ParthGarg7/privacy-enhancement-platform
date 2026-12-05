@@ -263,3 +263,32 @@ body { margin: 0; }
 .dp-result .dp-meta strong { color: var(--text); }
 .group-table { max-width: 520px; margin-top: 4px; }
 .group-table .value { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ---- Mode 1 admin: tabs + access-control matrix ---- */
+.mode1-tabs { display: flex; gap: 6px; padding: 10px 28px 0; border-bottom: 1px solid var(--border); background: var(--panel); }
+.mode1-tabs .tab { background: none; border: 0; padding: 10px 16px; cursor: pointer; font-size: 14px; color: var(--subtle); border-bottom: 2px solid transparent; }
+.mode1-tabs .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+.matrix-actions { display: flex; align-items: center; gap: 10px; }
+.saved-note { color: var(--allow); font-size: 13px; font-weight: 600; }
+
+.matrix-scroll { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.matrix-table { border-collapse: collapse; font-size: 13px; width: 100%; background: var(--panel); }
+.matrix-table th {
+  position: sticky; top: 0; z-index: 1; background: #fafbfc; color: var(--subtle);
+  text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border);
+  font-size: 12px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap;
+}
+.matrix-table td { padding: 6px 10px; border-bottom: 1px solid #f0f2f4; white-space: nowrap; }
+.matrix-field-head { min-width: 180px; }
+.matrix-cell { display: flex; align-items: center; gap: 6px; }
+.cell-select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; background: #fff; cursor: pointer; }
+.cell-select.cell-show { color: var(--allow); border-color: #bfe3cb; }
+.cell-select.cell-mask { color: var(--mask); border-color: #f0dca8; }
+.cell-select.cell-restrict { color: var(--restrict); border-color: #f3c2c2; }
+.cell-select.cell-deny { color: #4b5563; border-color: #d6dae0; background: #f3f4f6; }
+.cell-select.cell-inherit { color: var(--subtle); border-style: dashed; }
+.auto-tag {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--subtle); background: #eef0f2; border-radius: 999px; padding: 1px 6px;
+}
