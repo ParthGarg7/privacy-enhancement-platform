@@ -76,17 +76,14 @@ export default function AuthPanel({
     }
   }
 
-  // One-click demo: sign in instantly with the seeded credentials (no form, no signup).
-  async function quick(acc: DemoAccount) {
+  // Demo access: fill the login form with the seeded credentials. The user then presses
+  // "Sign in" to enter — we deliberately do NOT auto-submit.
+  function fillDemo(acc: DemoAccount) {
+    setTab("login");
     setError(null);
-    setBusy(true);
-    try {
-      await signIn(acc.username, acc.password);
-    } catch {
-      setError("Quick login failed");
-    } finally {
-      setBusy(false);
-    }
+    setShowForgot(false);
+    setUsername(acc.username);
+    setPassword(acc.password);
   }
 
   async function doSignup(e: FormEvent) {
@@ -119,18 +116,18 @@ export default function AuthPanel({
         {/* --- Quick demo access on top --- */}
         {demos.length > 0 && (
           <div className="demo-access">
-            <div className="demo-access-head">Quick demo access</div>
-            <p className="subtle small">One click signs you in as a demo role — no password needed.</p>
+            <div className="demo-access-head">Demo access</div>
+            <p className="subtle small">Pick a role to fill the login form below, then press Sign in.</p>
             <div className="demo-access-grid">
               {demos.map((a) => (
                 <button
                   key={a.username}
                   className="demo-access-card"
-                  onClick={() => quick(a)}
+                  onClick={() => fillDemo(a)}
                   disabled={busy}
                 >
                   <span className="demo-access-role">{a.role}</span>
-                  <span className="demo-access-go">Enter &rarr;</span>
+                  <span className="demo-access-go">Fill form &rarr;</span>
                 </button>
               ))}
             </div>

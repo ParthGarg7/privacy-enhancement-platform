@@ -91,8 +91,14 @@ def _format_number(prefix: str, num: float, suffix: str, is_int: bool) -> str:
 
 
 def _is_pii_field(field_name: str, entity_types: set[str]) -> bool:
-    """A field is PII if detection flagged it OR its name clearly identifies it as PII."""
-    if entity_types & {"PERSON", "EMAIL", "PHONE", "AADHAAR", "PAN", "ACCOUNT_NUMBER"}:
+    """A field is PII if a RELIABLE (regex) detector flagged it OR its name identifies it as PII.
+
+    We intentionally exclude NER-derived PERSON here: spaCy routinely tags short capitalised
+    category labels (e.g. "UPI Transfer", "NEFT") as PERSON, which would make the synthetic
+    generator replace whole categorical columns with fake names. Genuine name fields are already
+    covered by the field-name rules below (account_holder, recipient, full_name, ...).
+    """
+    if entity_types & {"EMAIL", "PHONE", "AADHAAR", "PAN", "ACCOUNT_NUMBER"}:
         return True
     fn = field_name.lower()
     return (fn in _NAME_FIELDS or "name" in fn or "email" in fn or "phone" in fn

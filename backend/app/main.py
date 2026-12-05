@@ -7,16 +7,31 @@ are added as those modules land.
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import analytics, auth, datasets, institutions, meta, sharing
 from app.core.config import settings
+from app.services.pii_detection import warm as warm_detection
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Warm the spaCy model at startup so the first Mode 1 record view isn't delayed by the
+    # one-time model load. Safe no-op if spaCy/model isn't installed (regex-only fallback).
+    try:
+        warm_detection()
+    except Exception:
+        pass
+    yield
 
 app = FastAPI(
     title=settings.APP_NAME,
     version="0.1.0",
     description="AI-assisted data privacy enhancement platform (PII detection, RBAC, PETs).",
+    lifespan=lifespan,
 )
 
 # Allow the frontend origin(s) to call the API during development.
