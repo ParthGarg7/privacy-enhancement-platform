@@ -208,9 +208,6 @@ export async function sharingPreview(datasetId: string, scenarioId?: string): Pr
 export async function getRawRecords(datasetId: string): Promise<RawRecords> {
   return (await api.get("/api/sharing/records", { params: { dataset_id: datasetId } })).data;
 }
-export async function transformRecords(datasetId: string, fieldPlan: FieldPlan): Promise<TransformResult> {
-  return (await api.post("/api/sharing/transform", { dataset_id: datasetId, field_plan: fieldPlan })).data;
-}
 
 // Build the full field plan (with params) from a simple field -> action map.
 export function buildFieldPlan(plan: Record<string, string>): FieldPlan {
@@ -221,6 +218,76 @@ export function buildFieldPlan(plan: Record<string, string>): FieldPlan {
     if (action === "generalize") out[field].bucket_size = 10;
   }
   return out;
+}
+
+// --- Client-side transform (mirrors the backend sharing service exactly) ---
+// Used for the LIVE preview so editing a field updates instantly with no network call.
+// The authoritative CSV is still produced server-side by createRelease().
+function _titleAlpha(field: string): string {
+  const alpha = field.replace(/[^A-Za-z]/g, "");
+  return alpha ? alpha[0].toUpperCase() + alpha.slice(1).toLowerCase() : "Entity";
+}
+function _generalize(value: string, bucket: number): string {
+  const digits = value.replace(/[^\d.]/g, "");
+  const num = parseFloat(digits);
+  if (!digits || isNaN(num)) return value;
+  const low = Math.floor(num / bucket) * bucket;
+  const t = value.trim();
+  const prefix = "₹$€£".includes(t[0]) ? t[0] : "";
+  const suffix = t.endsWith("%") ? "%" : "";
+  return `${prefix}${low}-${prefix}${low + bucket}${suffix}`;
+}
+const _DIRECT_ID: [string, RegExp][] = [
+  ["EMAIL", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/],
+  ["AADHAAR", /\b\d{4}[-\s]?\d{4}[-\s]?\d{4}\b/],
+  ["PAN", /\b[A-Z]{5}\d{4}[A-Z]\b/],
+  ["PHONE", /(?:\+?91[-\s]?)?\d{5}[-\s]?\d{5}/],
+];
+
+export function transformLocally(
+  rawRows: Record<string, unknown>[],
+  fields: string[],
+  plan: FieldPlan,
+): TransformResult {
+  const counters: Record<string, number> = {};
+  const seen: Record<string, string> = {};
+  const rows = rawRows.map((row) => {
+    const out: Record<string, unknown> = {};
+    for (const f of fields) {
+      const action = plan[f]?.action ?? "keep";
+      const val = row[f];
+      if (val === null || val === undefined) {
+        if (action !== "remove") out[f] = val;
+        continue;
+      }
+      const s = String(val);
+      if (action === "remove") continue;
+      if (action === "keep") out[f] = val;
+      else if (action === "generalize") out[f] = _generalize(s, plan[f]?.bucket_size ?? 10);
+      else if (action === "pseudonymise") {
+        const key = f + "||" + s;
+        if (!seen[key]) {
+          const n = (counters[f] = (counters[f] ?? 0) + 1);
+          seen[key] = `${_titleAlpha(f)}_${String(n).padStart(3, "0")}`;
+        }
+        out[f] = seen[key];
+      } else out[f] = val;
+    }
+    return out;
+  });
+  const removed_fields = fields.filter((f) => plan[f]?.action === "remove").sort();
+  const kept_fields = fields.filter((f) => !removed_fields.includes(f));
+  const leaked = new Set<string>();
+  for (const row of rows.slice(0, 50)) {
+    for (const f of kept_fields) {
+      const v = String(row[f] ?? "");
+      for (const [type, re] of _DIRECT_ID) if (re.test(v)) leaked.add(`${f}:${type}`);
+    }
+  }
+  const validation = leaked.size
+    ? { status: "warning", notes: "Possible direct identifiers remain: " + [...leaked].sort().join(", ") }
+    : { status: "passed", notes: "Pseudonymisation does not guarantee anonymisation; re-identification may be possible with external data." };
+  return { rows, removed_fields, kept_fields, validation };
 }
 export async function createRelease(
   datasetId: string,

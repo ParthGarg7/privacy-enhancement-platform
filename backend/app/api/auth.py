@@ -1,8 +1,8 @@
 """
-Authentication endpoints: register, login, refresh, logout, and 'me'.
+Authentication endpoints: signup, login, refresh, logout, and 'me'.
 
 Flow:
-  - register: create a user (password hashed with Argon2id).
+  - signup: register a new member using the institution key (password hashed with Argon2id).
   - login: verify credentials, return access + refresh tokens.
   - refresh: exchange a valid refresh token for a new access token.
   - logout: revoke the current access token (adds its jti to the Redis blacklist).
@@ -31,7 +31,6 @@ from app.db.models.enums import EventOutcome
 from app.schemas.auth import (
     LoginRequest,
     RefreshRequest,
-    RegisterRequest,
     SignupRequest,
     TokenResponse,
     UserOut,
@@ -40,41 +39,6 @@ from app.services.audit import log_event
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 _bearer = HTTPBearer(auto_error=True)
-
-
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserOut:
-    """Create a new user under an existing organization."""
-    org = db.get(Organization, payload.org_id)
-    if org is None:
-        raise HTTPException(status_code=404, detail="Organization not found")
-
-    # Enforce unique username/email.
-    existing = db.query(User).filter(
-        or_(User.username == payload.username, User.email == payload.email)
-    ).first()
-    if existing:
-        raise HTTPException(status_code=409, detail="Username or email already registered")
-
-    user = User(
-        org_id=org.id,
-        username=payload.username,
-        email=payload.email,
-        password_hash=hash_password(payload.password),
-        full_name=payload.full_name,
-    )
-
-    # Attach any requested roles that belong to this org.
-    if payload.role_names:
-        roles = db.query(Role).filter(
-            Role.org_id == org.id, Role.name.in_(payload.role_names)
-        ).all()
-        user.roles.extend(roles)
-
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return UserOut.from_model(user)
 
 
 @router.post("/signup", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)

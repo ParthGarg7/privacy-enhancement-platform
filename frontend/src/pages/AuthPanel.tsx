@@ -39,6 +39,9 @@ export default function AuthPanel({
   const [suKey, setSuKey] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
 
+  // Mode 2 (university) uses a single provisioned role, so self-signup is not offered there.
+  const allowSignup = institution.domain_type !== "university";
+
   useEffect(() => {
     getDemoAccounts()
       .then((all) => setDemos(all.filter((a) => a.organization === institution.name)))
@@ -97,14 +100,16 @@ export default function AuthPanel({
         <button className="back-link" onClick={onBack}>&larr; Change institution</button>
         <h1>{institution.name}</h1>
 
-        <div className="tabs">
-          <button className={tab === "login" ? "tab active" : "tab"} onClick={() => setTab("login")}>
-            Log in
-          </button>
-          <button className={tab === "signup" ? "tab active" : "tab"} onClick={() => setTab("signup")}>
-            Sign up
-          </button>
-        </div>
+        {allowSignup && (
+          <div className="tabs">
+            <button className={tab === "login" ? "tab active" : "tab"} onClick={() => setTab("login")}>
+              Log in
+            </button>
+            <button className={tab === "signup" ? "tab active" : "tab"} onClick={() => setTab("signup")}>
+              Sign up
+            </button>
+          </div>
+        )}
 
         {tab === "login" && (
           <>
@@ -134,7 +139,7 @@ export default function AuthPanel({
           </>
         )}
 
-        {tab === "signup" && (
+        {allowSignup && tab === "signup" && (
           <form onSubmit={doSignup}>
             <label>Full name</label>
             <input value={suName} onChange={(e) => setSuName(e.target.value)} />

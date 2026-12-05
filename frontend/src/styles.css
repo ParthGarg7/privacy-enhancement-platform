@@ -147,7 +147,7 @@ body { margin: 0; }
 .note { color: var(--subtle); font-size: 13px; margin-top: 16px; max-width: 760px; line-height: 1.5; }
 
 /* ---- Mode 2 / Mode 3 pages ---- */
-.content.wide { max-width: 980px; margin: 0 auto; }
+.content.wide { max-width: 1340px; margin: 0 auto; }
 .org-name { color: var(--subtle); font-size: 13px; }
 .actions-row { margin: 16px 0; }
 .actions-row button {
@@ -199,7 +199,7 @@ body { margin: 0; }
 .pane-raw { background: #eef0f2; color: #4b5563; }
 .pane-changed { background: #e7f5ec; color: var(--allow); }
 
-.data-scroll { max-height: 320px; overflow: auto; }
+.data-scroll { max-height: 600px; overflow: auto; }
 .data-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
 .data-table th { position: sticky; top: 0; background: #fafbfc; color: var(--subtle); text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); font-weight: 600; }
 .data-table td { padding: 5px 10px; border-bottom: 1px solid #f0f2f4; }

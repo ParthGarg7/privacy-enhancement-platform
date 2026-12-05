@@ -93,10 +93,6 @@ class PseudonymMap:
         return token
 
 
-def _is_number_like(value: str) -> bool:
-    return bool(re.search(r"\d", value))
-
-
 def generalize_number(value: str, bucket_size: int) -> str:
     """Coarsen the numeric part of a value into a band of width bucket_size (e.g. 78 -> '70-80')."""
     digits = re.sub(r"[^\d.]", "", value)

@@ -22,7 +22,7 @@ if settings.DATABASE_URL.startswith("sqlite"):
 engine = create_engine(
     settings.DATABASE_URL,
     connect_args=_connect_args,
-    echo=settings.DEBUG,
+    echo=settings.SQL_ECHO,  # off by default; turn on only to debug SQL (it's slow + noisy)
     future=True,
 )
 

@@ -1,18 +1,7 @@
 """Pydantic request/response models for authentication endpoints."""
 from __future__ import annotations
 
-from pydantic import BaseModel, EmailStr, Field
-
-
-class RegisterRequest(BaseModel):
-    """Payload to create a new user account under an existing organization."""
-    org_id: str
-    username: str = Field(min_length=3, max_length=100)
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
-    full_name: str = Field(min_length=1, max_length=200)
-    # Optional role names to assign at creation (must already exist in the org).
-    role_names: list[str] = Field(default_factory=list)
+from pydantic import BaseModel, Field
 
 
 class LoginRequest(BaseModel):
