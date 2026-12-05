@@ -5,8 +5,9 @@ Mode 3 API — privacy-preserving AI/analytics.
   GET  /api/synthetic/jobs/{id}/download -> download the synthetic CSV
   POST /api/analytics/query           -> differential-privacy aggregate (count/average) with budget
 
-The Data Scientist can generate synthetic data and run DP queries but never sees raw records
-(their role ceiling is 'low', so the policy engine blocks direct record access).
+The Bank Data Officer generates synthetic data and runs DP queries. Raw records are never
+returned to the client: DP answers are computed server-side and carry calibrated noise, and
+synthetic rows contain no real customer.
 """
 from __future__ import annotations
 
@@ -40,8 +41,9 @@ router = APIRouter(prefix="/api", tags=["mode3-analytics"])
 OUTPUT_DIR = Path("output")
 SYNTHETIC_LABEL = "SYNTHETIC — NOT REAL DATA"
 
-_GEN_ROLES = ("Bank Data Officer", "Hospital Admin", "Registrar")
-_QUERY_ROLES = ("Data Scientist", "Compliance Officer", "Bank Data Officer")
+# Mode 3 is the banking domain; one provisioned role runs the whole workflow
+# (generate synthetic data + run DP queries), mirroring the single-role setup in Modes 1 & 2.
+_MODE3_ROLES = ("Bank Data Officer",)
 
 
 def _owned_dataset(db: Session, dataset_id: str, user: User) -> Dataset:
@@ -56,7 +58,7 @@ def create_synthetic(
     payload: SyntheticJobCreate,
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_roles(*_GEN_ROLES)),
+    user: User = Depends(require_roles(*_MODE3_ROLES)),
 ) -> SyntheticJobOut:
     """Generate a synthetic dataset that mirrors the real one's distributions."""
     ds = _owned_dataset(db, payload.dataset_id, user)
@@ -100,14 +102,14 @@ def create_synthetic(
 
     return SyntheticJobOut(
         id=job.id, dataset_id=ds.id, status=job.status.value, row_count=len(synthetic),
-        label=SYNTHETIC_LABEL, sample_real=real[:2], sample_synthetic=synthetic[:2],
+        label=SYNTHETIC_LABEL, sample_real=real[:8], sample_synthetic=synthetic[:8],
     )
 
 
 @router.get("/synthetic/jobs/{job_id}/download")
 def download_synthetic(
     job_id: str, db: Session = Depends(get_db),
-    user: User = Depends(require_roles(*_GEN_ROLES, *_QUERY_ROLES)),
+    user: User = Depends(require_roles(*_MODE3_ROLES)),
 ):
     """Download a generated synthetic CSV."""
     job = db.get(TransformationJob, job_id)
@@ -126,7 +128,7 @@ def dp_query(
     payload: DPQueryRequest,
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_roles(*_QUERY_ROLES)),
+    user: User = Depends(require_roles(*_MODE3_ROLES)),
 ) -> DPQueryResult:
     """Answer an aggregate query over the real data with differential-privacy noise + budget."""
     ds = _owned_dataset(db, payload.dataset_id, user)
@@ -182,7 +184,7 @@ def dp_group_query(
     payload: DPGroupQueryRequest,
     request: Request,
     db: Session = Depends(get_db),
-    user: User = Depends(require_roles(*_QUERY_ROLES)),
+    user: User = Depends(require_roles(*_MODE3_ROLES)),
 ) -> DPGroupQueryResult:
     """DP aggregate of a numeric field broken down by a category, with noise per group."""
     ds = _owned_dataset(db, payload.dataset_id, user)

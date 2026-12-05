@@ -85,6 +85,19 @@ export interface DPResult {
   noisy_answer: number;
   epsilon_spent: number;
   epsilon_remaining: number;
+  mechanism?: string;
+  delta?: number;
+  note: string;
+}
+export interface DPGroupResult {
+  operation: string;
+  field: string;
+  group_by: string;
+  groups: Record<string, number>;
+  epsilon_spent: number;
+  epsilon_remaining: number;
+  mechanism?: string;
+  delta?: number;
   note: string;
 }
 
@@ -318,7 +331,9 @@ export async function dpQuery(
   field: string,
   operation: "average" | "count_over",
   epsilon: number,
-  threshold?: number
+  threshold?: number,
+  lower?: number,
+  upper?: number
 ): Promise<DPResult> {
   return (
     await api.post("/api/analytics/query", {
@@ -327,6 +342,34 @@ export async function dpQuery(
       operation,
       epsilon,
       threshold,
+      lower,
+      upper,
+    })
+  ).data;
+}
+
+// Grouped DP breakdown: one numeric field aggregated per category. The whole breakdown costs
+// epsilon ONCE (parallel composition over disjoint groups) — see the backend dp_engine.
+export async function dpGroupQuery(
+  datasetId: string,
+  field: string,
+  groupBy: string,
+  operation: "average" | "count_over",
+  epsilon: number,
+  threshold?: number,
+  lower?: number,
+  upper?: number
+): Promise<DPGroupResult> {
+  return (
+    await api.post("/api/analytics/group-query", {
+      dataset_id: datasetId,
+      field,
+      group_by: groupBy,
+      operation,
+      epsilon,
+      threshold,
+      lower,
+      upper,
     })
   ).data;
 }

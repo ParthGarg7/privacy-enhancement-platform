@@ -69,7 +69,8 @@ def dp_average(
     # into the public bounds so the answer stays plausible (e.g. a balance can't be negative).
     if lower is not None and upper is not None:
         noisy = min(max(noisy, lower), upper)
-    return round(noisy, 2)
+    # float() guards against int bounds making the clamped result an int (round(int, 2) -> int).
+    return round(float(noisy), 2)
 
 
 def dp_group_aggregate(

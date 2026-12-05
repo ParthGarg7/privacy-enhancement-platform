@@ -15,8 +15,8 @@ class SyntheticJobOut(BaseModel):
     status: str
     row_count: int
     label: str                       # "SYNTHETIC — NOT REAL DATA"
-    sample_real: list[dict]          # a couple of real rows (shape reference)
-    sample_synthetic: list[dict]     # a couple of generated rows
+    sample_real: list[dict]          # a few real rows (internal reference)
+    sample_synthetic: list[dict]     # the matching generated rows (shareable)
 
 
 class DPQueryRequest(BaseModel):
