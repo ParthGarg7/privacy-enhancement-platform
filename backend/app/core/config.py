@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     APP_NAME: str = "AI Privacy Enhancement Platform"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
+    # Log every SQL statement to the console. Off by default: it is slow and very noisy.
+    SQL_ECHO: bool = False
 
     # ---- Database ----
     # Default keeps the app runnable with zero setup (SQLite file in the backend dir).

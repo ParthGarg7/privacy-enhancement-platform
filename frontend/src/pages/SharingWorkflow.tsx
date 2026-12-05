@@ -2,13 +2,13 @@
 // Pick a scenario -> the per-field plan pre-fills -> edit any field and watch the data change
 // live. Left panel = original data, right panel = transformed data, then the release version
 // (what the recipient actually receives) with a download.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Layout from "../components/Layout";
 import {
   getDatasets,
   getSharingScenarios,
   getRawRecords,
-  transformRecords,
+  transformLocally,
   sharingPreview,
   createRelease,
   buildFieldPlan,
@@ -20,7 +20,6 @@ import type {
   SharingScenario,
   SharePreview,
   RawRecords,
-  TransformResult,
   ShareJob,
 } from "../api/client";
 
@@ -32,10 +31,8 @@ export default function SharingWorkflow() {
   const [scenario, setScenario] = useState<SharingScenario | null>(null);
   const [raw, setRaw] = useState<RawRecords | null>(null);
   const [plan, setPlan] = useState<Record<string, string>>({});
-  const [transformed, setTransformed] = useState<TransformResult | null>(null);
   const [job, setJob] = useState<ShareJob | null>(null);
   const [busy, setBusy] = useState(false);
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load the dataset, its raw records, and the scenarios once.
   useEffect(() => {
@@ -47,17 +44,12 @@ export default function SharingWorkflow() {
     getSharingScenarios().then(setScenarios).catch(() => setScenarios([]));
   }, []);
 
-  // Re-transform (debounced) whenever the plan changes, so the right panel updates live.
-  useEffect(() => {
-    if (!dataset || Object.keys(plan).length === 0) return;
-    if (debounce.current) clearTimeout(debounce.current);
-    debounce.current = setTimeout(() => {
-      transformRecords(dataset.id, buildFieldPlan(plan)).then(setTransformed).catch(() => undefined);
-    }, 250);
-    return () => {
-      if (debounce.current) clearTimeout(debounce.current);
-    };
-  }, [plan, dataset]);
+  // The transformed view is derived instantly in the browser (no network call), so editing
+  // a field updates the right panel with zero delay.
+  const transformed = useMemo(() => {
+    if (!raw || Object.keys(plan).length === 0) return null;
+    return transformLocally(raw.rows, raw.fields, buildFieldPlan(plan));
+  }, [raw, plan]);
 
   async function pickScenario(s: SharingScenario) {
     if (!dataset) return;

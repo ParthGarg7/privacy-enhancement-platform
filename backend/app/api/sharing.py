@@ -143,36 +143,6 @@ def list_raw_records(
     return {"dataset_id": ds.id, "fields": fields, "rows": rows}
 
 
-@router.post("/transform")
-def transform_preview(
-    body: dict,
-    db: Session = Depends(get_db),
-    user: User = Depends(require_roles(*_PREP_ROLES)),
-) -> dict:
-    """Apply a field plan to ALL records and return the transformed rows (no persistence).
-
-    Called live as the admin edits the plan, to drive the right-hand 'transformed' panel and
-    the release preview. The authoritative CSV is still produced by POST /jobs.
-    """
-    dataset_id = body.get("dataset_id")
-    field_plan = body.get("field_plan") or {}
-    ds = _get_owned_dataset(db, dataset_id, user)
-
-    records = [r.raw_data for r in db.query(DatasetRecord).filter(
-        DatasetRecord.dataset_id == ds.id).order_by(DatasetRecord.created_at).all()]
-
-    out_rows = sharing.build_release(records, field_plan, salt="preview")
-    v_status, v_notes = sharing.validate_release(out_rows)
-    removed = sorted(f for f, spec in field_plan.items() if spec.get("action") == "remove")
-    kept = [f for f in (records[0].keys() if records else []) if f not in removed]
-    return {
-        "rows": out_rows,
-        "removed_fields": removed,
-        "kept_fields": kept,
-        "validation": {"status": v_status, "notes": v_notes},
-    }
-
-
 @router.post("/jobs", response_model=ShareJobOut)
 def create_job(
     payload: ShareJobCreate,
@@ -182,8 +152,10 @@ def create_job(
 ) -> ShareJobOut:
     """Transform all records per the field plan, validate, and store the release CSV."""
     ds = _get_owned_dataset(db, payload.dataset_id, user)
+    # Order by created_at so the pseudonym numbering matches the live client-side preview.
     records = [r.raw_data for r in
-               db.query(DatasetRecord).filter(DatasetRecord.dataset_id == ds.id).all()]
+               db.query(DatasetRecord).filter(DatasetRecord.dataset_id == ds.id)
+               .order_by(DatasetRecord.created_at).all()]
     if not records:
         raise HTTPException(status_code=400, detail="Dataset has no records")
 
