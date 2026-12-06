@@ -1,3 +1,14 @@
+> **Status note (see `07_implementation_status.md`):** this records the stack decisions made
+> during planning. Two were later reconsidered and intentionally descoped for the final build:
+> **Docker/docker-compose** (the project runs natively — SQLite + optional Redis, no containers)
+> and **GitHub Actions CI/CD**. Redis is used, but only as an optional, fail-fast cache (JWT
+> blacklist, DP budget); the app works fully without it. The Admin Panel section below describes
+> the *intended* scope (risk-rule editing, user management, a filterable audit viewer); what was
+> actually built is the Mode 1 role x field access-control matrix (Hospital Admin only) — see the
+> status doc for the precise, current feature list.
+
+---
+
 # Tech Stack Summary & Admin Panel Decision
 
 ## Final Stack

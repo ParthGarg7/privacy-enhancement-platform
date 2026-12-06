@@ -35,18 +35,69 @@ def dp_count(true_count: int, epsilon: float) -> int:
     return max(0, round(noisy))
 
 
-def dp_average(values: list[float], epsilon: float, value_range: float | None = None) -> float:
+def dp_average(
+    values: list[float],
+    epsilon: float,
+    lower: float | None = None,
+    upper: float | None = None,
+) -> float:
     """
-    Noisy average. The sensitivity of a mean over n records is about range/n, so we add
-    Laplace noise at that scale. Returns the noisy mean (None-safe: 0.0 for empty input).
+    Noisy average with bounded sensitivity.
+
+    DP must know how much a single record can move the mean; that depends on the value range.
+    If PUBLIC bounds [lower, upper] are supplied, each value is first CLAMPED into that range and
+    the sensitivity is (upper - lower) / n -- this reveals nothing about the real spread of the
+    data. If no bounds are supplied we fall back to the data's own min/max (convenient, but using
+    the real spread leaks a little information, so public bounds are preferred in real use).
+    None-safe: returns 0.0 for empty input.
     """
     if not values:
         return 0.0
     n = len(values)
-    true_mean = sum(values) / n
-    rng = value_range if value_range is not None else (max(values) - min(values)) or 1.0
+    if lower is not None and upper is not None:
+        if upper < lower:
+            lower, upper = upper, lower
+        clamped = [min(max(v, lower), upper) for v in values]
+        rng = (upper - lower) or 1.0
+    else:
+        clamped = values
+        rng = (max(values) - min(values)) or 1.0
+    true_mean = sum(clamped) / n
     sensitivity = rng / n
-    return round(true_mean + _laplace(sensitivity / epsilon), 2)
+    noisy = true_mean + _laplace(sensitivity / epsilon)
+    # Post-processing a DP output is "free" (costs no privacy budget): clamp the noisy mean back
+    # into the public bounds so the answer stays plausible (e.g. a balance can't be negative).
+    if lower is not None and upper is not None:
+        noisy = min(max(noisy, lower), upper)
+    # float() guards against int bounds making the clamped result an int (round(int, 2) -> int).
+    return round(float(noisy), 2)
+
+
+def dp_group_aggregate(
+    groups: dict[str, list[float]],
+    epsilon: float,
+    operation: str,
+    lower: float | None = None,
+    upper: float | None = None,
+    threshold: float = 0.0,
+) -> dict[str, float]:
+    """
+    Differentially private aggregate PER GROUP (e.g. average amount per merchant category).
+
+    Groups are disjoint (each record is in exactly one group), so by the PARALLEL COMPOSITION
+    property of differential privacy the whole breakdown costs epsilon ONCE, not epsilon per
+    group. Each group's answer gets its own independent Laplace noise.
+    """
+    out: dict[str, float] = {}
+    for key, values in groups.items():
+        if operation == "average":
+            out[key] = dp_average(values, epsilon, lower, upper)
+        elif operation == "count_over":
+            true_count = sum(1 for v in values if v > threshold)
+            out[key] = float(dp_count(true_count, epsilon))
+        else:
+            raise ValueError("operation must be 'average' or 'count_over'")
+    return out
 
 
 def _budget_key(user_id: str, dataset_id: str) -> str:

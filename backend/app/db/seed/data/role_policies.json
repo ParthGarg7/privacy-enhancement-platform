@@ -11,8 +11,6 @@
     {"role": "Registrar", "purpose": "data_preparation", "max_risk_level": "high"}
   ],
   "banking": [
-    {"role": "Bank Data Officer",   "purpose": "data_preparation",      "max_risk_level": "high"},
-    {"role": "Data Scientist",      "purpose": "fraud_model_training",  "max_risk_level": "low"},
-    {"role": "Compliance Officer",  "purpose": "oversight",             "max_risk_level": "medium"}
+    {"role": "Bank Data Officer", "purpose": "data_preparation", "max_risk_level": "high"}
   ]
 }

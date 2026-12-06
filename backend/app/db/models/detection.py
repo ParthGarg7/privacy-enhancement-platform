@@ -16,7 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.models.enums import FieldAction, MatchType, RiskLevel
 from app.db.base import Base
-from app.db.models.mixins import UUIDMixin
+from app.db.models.mixins import UUIDMixin, _utcnow
 
 
 class Detection(UUIDMixin, Base):
@@ -28,9 +28,7 @@ class Detection(UUIDMixin, Base):
     entity_type: Mapped[str] = mapped_column(String(50), nullable=False)
     # NER confidence (0..1); null for deterministic regex matches.
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
-    detected_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.utcnow()
-    )
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     record: Mapped["DatasetRecord"] = relationship(back_populates="detections")
     risk_label: Mapped["RiskLabel"] = relationship(

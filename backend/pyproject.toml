@@ -29,6 +29,7 @@ dependencies = [
     "pyjwt>=2.8.0",                 # JWT access/refresh tokens
     "argon2-cffi>=23.1.0",          # Argon2id password hashing
     "passlib[argon2]>=1.7.4",       # convenient hashing wrapper over argon2-cffi
+    "cryptography>=42.0.0",         # keyed HMAC for Mode 2 pseudonymisation
 
     # --- PII detection ---
     "spacy>=3.7.0",                 # NER (model downloaded separately)

@@ -13,6 +13,7 @@ so nothing downstream (logs, audit) is forced to handle raw PII.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 
@@ -75,6 +76,12 @@ def _get_nlp():
     return _nlp
 
 
+def warm() -> None:
+    """Load the spaCy model now (called at app startup) so the FIRST record view doesn't pay
+    the one-time import/model-load cost mid-request. No-op if spaCy/model is unavailable."""
+    _get_nlp()
+
+
 def _looks_structured(value: str) -> bool:
     """Skip NER on values that are clearly structured (emails, numbers) to cut noise."""
     return bool(re.search(r"[@\d]", value)) and not re.search(r"[A-Za-z]{3,}\s+[A-Za-z]{3,}", value)
@@ -108,14 +115,33 @@ def detect_in_value(field_name: str, value: str) -> list[DetectionResult]:
     return list(results.values())
 
 
+# Per-record detection cache. Detection is a pure function of the record's contents, and the
+# NER layer is the only slow part, so caching by content makes repeat/role-switch views instant.
+_DETECTION_CACHE: dict[str, list[DetectionResult]] = {}
+
+
+def _record_key(record: dict) -> str:
+    try:
+        return json.dumps(record, sort_keys=True, default=str)
+    except Exception:
+        return repr(sorted(record.items()))
+
+
 def detect_in_record(record: dict) -> list[DetectionResult]:
     """
     Run detection across every string field of a record (e.g. one patient/student/transaction).
-    Non-string values are coerced to string first.
+    Non-string values are coerced to string first. Results are cached by record contents so the
+    spaCy NER pass runs at most once per distinct record.
     """
+    key = _record_key(record)
+    cached = _DETECTION_CACHE.get(key)
+    if cached is not None:
+        return cached
+
     detections: list[DetectionResult] = []
     for field_name, value in record.items():
         if value is None:
             continue
         detections.extend(detect_in_value(field_name, str(value)))
+    _DETECTION_CACHE[key] = detections
     return detections

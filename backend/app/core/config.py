@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
+    # Keys the HMAC used for Mode 2 pseudonymisation. Change in every real environment.
+    PSEUDONYMISATION_SECRET: str = "dev-only-pseudonymisation-secret-change-me"
+
     # ---- CORS ----
     # Comma-separated string in .env; parsed to a list by the property below.
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"

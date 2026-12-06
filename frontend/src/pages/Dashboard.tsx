@@ -2,6 +2,8 @@
 // for the signed-in role. The same record shown to different roles looks different.
 import { useEffect, useState } from "react";
 import Layout from "../components/Layout";
+import AccessControl from "./AccessControl";
+import { useAuth } from "../context/AuthContext";
 import {
   getDatasets,
   getRecords,
@@ -22,6 +24,9 @@ export default function Dashboard() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<RecordView | null>(null);
   const [loading, setLoading] = useState(false);
+  const { user } = useAuth();
+  const isAdmin = !!user?.roles.some((r) => r.toLowerCase().includes("admin"));
+  const [adminView, setAdminView] = useState(false);
 
   // Load datasets, then the first dataset's records.
   useEffect(() => {
@@ -42,6 +47,15 @@ export default function Dashboard() {
 
   return (
     <Layout modeLabel="Mode 1 · Internal Privacy Protection">
+      {isAdmin && (
+        <div className="mode1-tabs">
+          <button className={!adminView ? "tab active" : "tab"} onClick={() => setAdminView(false)}>Record view</button>
+          <button className={adminView ? "tab active" : "tab"} onClick={() => setAdminView(true)}>Access control</button>
+        </div>
+      )}
+      {isAdmin && adminView ? (
+        <AccessControl />
+      ) : (
       <div className="layout">
         <aside className="sidebar">
           <div className="sidebar-title">
@@ -128,6 +142,7 @@ export default function Dashboard() {
           )}
         </main>
       </div>
+      )}
     </Layout>
   );
 }

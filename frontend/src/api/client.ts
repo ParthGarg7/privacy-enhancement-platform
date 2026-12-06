@@ -85,6 +85,19 @@ export interface DPResult {
   noisy_answer: number;
   epsilon_spent: number;
   epsilon_remaining: number;
+  mechanism?: string;
+  delta?: number;
+  note: string;
+}
+export interface DPGroupResult {
+  operation: string;
+  field: string;
+  group_by: string;
+  groups: Record<string, number>;
+  epsilon_spent: number;
+  epsilon_remaining: number;
+  mechanism?: string;
+  delta?: number;
   note: string;
 }
 
@@ -169,6 +182,26 @@ export async function signup(payload: {
 
 export async function getDemoAccounts(): Promise<DemoAccount[]> {
   return (await api.get("/api/meta/demo-accounts")).data;
+}
+
+// ---- Mode 1 admin: role x field access matrix ----
+export interface MatrixCell { action: string; explicit: boolean; }
+export interface FieldInfo { name: string; risk_level: string; }
+export interface FieldMatrix {
+  dataset_type: string;
+  organization: string;
+  fields: FieldInfo[];
+  roles: string[];
+  actions: string[];
+  matrix: Record<string, Record<string, MatrixCell>>;
+}
+export async function getFieldMatrix(): Promise<FieldMatrix> {
+  return (await api.get("/api/admin/field-matrix")).data;
+}
+export async function updateFieldMatrix(
+  updates: { role_name: string; field_name: string; action: string }[]
+): Promise<FieldMatrix> {
+  return (await api.put("/api/admin/field-matrix", { updates })).data;
 }
 
 export async function getDatasets(): Promise<Dataset[]> {
@@ -318,7 +351,9 @@ export async function dpQuery(
   field: string,
   operation: "average" | "count_over",
   epsilon: number,
-  threshold?: number
+  threshold?: number,
+  lower?: number,
+  upper?: number
 ): Promise<DPResult> {
   return (
     await api.post("/api/analytics/query", {
@@ -327,6 +362,34 @@ export async function dpQuery(
       operation,
       epsilon,
       threshold,
+      lower,
+      upper,
+    })
+  ).data;
+}
+
+// Grouped DP breakdown: one numeric field aggregated per category. The whole breakdown costs
+// epsilon ONCE (parallel composition over disjoint groups) — see the backend dp_engine.
+export async function dpGroupQuery(
+  datasetId: string,
+  field: string,
+  groupBy: string,
+  operation: "average" | "count_over",
+  epsilon: number,
+  threshold?: number,
+  lower?: number,
+  upper?: number
+): Promise<DPGroupResult> {
+  return (
+    await api.post("/api/analytics/group-query", {
+      dataset_id: datasetId,
+      field,
+      group_by: groupBy,
+      operation,
+      epsilon,
+      threshold,
+      lower,
+      upper,
     })
   ).data;
 }
