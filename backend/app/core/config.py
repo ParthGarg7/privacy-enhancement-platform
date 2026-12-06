@@ -45,6 +45,23 @@ class Settings(BaseSettings):
     # ---- PII detection ----
     SPACY_MODEL: str = "en_core_web_sm"
 
+    # ---- Email (Mode 2: "send release to an email address") ----
+    # Any standard SMTP provider works (Gmail app password, Outlook, Mailtrap/Ethereal for testing).
+    # Left blank by default: the /email endpoint then returns a clear "not configured" error
+    # instead of silently pretending to send.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_USE_TLS: bool = True
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_FROM_NAME: str = "AI Privacy Enhancement Platform"
+
+    @property
+    def smtp_configured(self) -> bool:
+        """True once real SMTP credentials have been filled in (vs. the blank dev default)."""
+        return bool(self.SMTP_HOST and self.SMTP_FROM_EMAIL)
+
     @property
     def cors_origins_list(self) -> list[str]:
         """Split the comma-separated CORS_ORIGINS string into a clean list."""

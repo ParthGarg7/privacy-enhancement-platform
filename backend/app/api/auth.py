@@ -63,6 +63,12 @@ def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_d
     if "admin" in payload.role_name.lower():
         raise HTTPException(status_code=403, detail="Cannot self-register as an admin")
 
+    # "Patient" is a self-service login tied to one pre-existing record (linked_record_id) —
+    # generic signup has no record to attach a brand-new patient to, so it is provisioned
+    # separately rather than created here with a dangling/empty record view.
+    if payload.role_name.strip().lower() == "patient":
+        raise HTTPException(status_code=403, detail="Patient accounts are provisioned separately, not via self-signup")
+
     # The role must exist in this institution.
     role = db.query(Role).filter(
         Role.org_id == org.id, Role.name == payload.role_name

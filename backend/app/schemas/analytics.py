@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field
 
 class SyntheticJobCreate(BaseModel):
     dataset_id: str
-    count: int = Field(default=25, ge=1, le=1000)
+    # No user-adjustable row count: we always generate as many synthetic rows as there are real
+    # ones, so the two are directly comparable (and there's nothing to misconfigure).
 
 
 class SyntheticJobOut(BaseModel):
@@ -17,6 +18,9 @@ class SyntheticJobOut(BaseModel):
     label: str                       # "SYNTHETIC — NOT REAL DATA"
     sample_real: list[dict]          # a few real rows (internal reference)
     sample_synthetic: list[dict]     # the matching generated rows (shareable)
+    # Per numeric field: {"real": {mean, median, mode}, "synthetic": {mean, median, mode}} —
+    # evidence that generation preserves these three basic statistics.
+    numeric_stats: dict[str, dict] = {}
 
 
 class DPQueryRequest(BaseModel):

@@ -39,7 +39,6 @@ export default function SyntheticData() {
   const [technique, setTechnique] = useState<Technique>("synthetic");
 
   // Synthetic state
-  const [count, setCount] = useState(25);
   const [job, setJob] = useState<SyntheticJob | null>(null);
   const [synthBusy, setSynthBusy] = useState(false);
 
@@ -63,7 +62,7 @@ export default function SyntheticData() {
     if (!dataset) return;
     setSynthBusy(true);
     try {
-      setJob(await createSynthetic(dataset.id, count));
+      setJob(await createSynthetic(dataset.id));
     } finally {
       setSynthBusy(false);
     }
@@ -156,15 +155,13 @@ export default function SyntheticData() {
         {technique === "synthetic" && (
           <>
             <div className="plan-summary">
-              Generate a synthetic copy of the dataset. PII is replaced with fresh fake values;
-              numeric and categorical fields keep their observed shape. No real row is reproduced.
+              Generate a synthetic copy of the dataset: as many rows as the real dataset has.
+              PII fields get fresh fake values; categorical fields are sampled by their observed
+              frequency; <strong>numeric fields are bootstrap-resampled from the real column's own
+              values</strong>, so the synthetic data's mean, median, and mode match the real
+              data's — only cross-field correlations aren't guaranteed. No real row is reproduced.
             </div>
             <div className="dp-controls">
-              <label>Rows to generate</label>
-              <input
-                type="number" min={1} max={1000} step={1} value={count}
-                onChange={(e) => setCount(Math.max(1, Math.min(1000, parseInt(e.target.value) || 1)))}
-              />
               <button onClick={generate} disabled={synthBusy || !dataset}>
                 {synthBusy ? "Generating…" : "Generate synthetic dataset"}
               </button>
@@ -187,6 +184,35 @@ export default function SyntheticData() {
                   No real individual is reproduced; marginal distributions are preserved.
                   Limitation: cross-field correlations are not guaranteed.
                 </div>
+
+                {Object.keys(job.numeric_stats).length > 0 && (
+                  <>
+                    <h3>What's preserved: mean, median, mode</h3>
+                    <div className="data-scroll">
+                      <table className="fields">
+                        <thead>
+                          <tr>
+                            <th>Field</th>
+                            <th>Mean (real / synthetic)</th>
+                            <th>Median (real / synthetic)</th>
+                            <th>Mode (real / synthetic)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.entries(job.numeric_stats).map(([fname, s]) => (
+                            <tr key={fname}>
+                              <td className="field-name">{fname}</td>
+                              <td>{s.real.mean} / {s.synthetic.mean}</td>
+                              <td>{s.real.median} / {s.synthetic.median}</td>
+                              <td>{s.real.mode} / {s.synthetic.mode}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+
                 <div className="actions-row">
                   <button onClick={() => downloadFile(syntheticDownloadUrl(job.id), `synthetic_${job.id}.csv`)}>
                     Download synthetic CSV

@@ -31,10 +31,26 @@ def _is_admin_role(name: str) -> bool:
     return "admin" in name.lower()
 
 
+def _is_self_service_excluded(name: str) -> bool:
+    """
+    Roles that cannot come from the generic signup form, beyond admin roles.
+
+    "Patient" is a self-service login tied to exactly ONE existing record (see
+    User.linked_record_id / app/api/datasets.py), not a staff role with a purpose/risk
+    ceiling. Generic signup has no way to create — or pick — the new record a brand-new
+    patient would need, so it is provisioned separately (seed data today; a real intake
+    flow would be the natural next step) rather than offered here.
+    """
+    return name.strip().lower() == "patient"
+
+
 class InstitutionOut(BaseModel):
     id: str
     name: str
     domain_type: str
+    # Shown on the self-signup form so a new member knows what to type. Already published
+    # openly in README/docs for this demo (printed by seeding too) — not a real secret.
+    registration_key: str
 
 
 @router.get("", response_model=list[InstitutionOut])
@@ -44,7 +60,11 @@ def list_institutions(mode: str, db: Session = Depends(get_db)) -> list[Institut
     if domain is None:
         raise HTTPException(status_code=400, detail="mode must be 1, 2, or 3")
     orgs = db.query(Organization).filter(Organization.domain_type == domain).all()
-    return [InstitutionOut(id=o.id, name=o.name, domain_type=o.domain_type.value) for o in orgs]
+    return [
+        InstitutionOut(id=o.id, name=o.name, domain_type=o.domain_type.value,
+                        registration_key=o.registration_key or "")
+        for o in orgs
+    ]
 
 
 @router.get("/{org_id}/roles", response_model=list[str])
@@ -54,4 +74,4 @@ def institution_roles(org_id: str, db: Session = Depends(get_db)) -> list[str]:
     if org is None:
         raise HTTPException(status_code=404, detail="Institution not found")
     roles = db.query(Role).filter(Role.org_id == org_id).all()
-    return [r.name for r in roles if not _is_admin_role(r.name)]
+    return [r.name for r in roles if not _is_admin_role(r.name) and not _is_self_service_excluded(r.name)]

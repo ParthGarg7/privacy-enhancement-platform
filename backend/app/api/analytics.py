@@ -34,7 +34,7 @@ from app.schemas.analytics import (
 )
 from app.services import dp_engine
 from app.services.audit import log_event
-from app.services.synthetic_data import generate_synthetic
+from app.services.synthetic_data import compute_numeric_stats, generate_synthetic
 
 router = APIRouter(prefix="/api", tags=["mode3-analytics"])
 
@@ -67,7 +67,10 @@ def create_synthetic(
     if not real:
         raise HTTPException(status_code=400, detail="Dataset has no records")
 
-    synthetic = generate_synthetic(real, payload.count)
+    # Always generate as many synthetic rows as there are real ones — directly comparable,
+    # and nothing for the caller to misconfigure.
+    synthetic = generate_synthetic(real, len(real))
+    numeric_stats = compute_numeric_stats(real, synthetic)
 
     job = TransformationJob(
         org_id=user.org_id, dataset_id=ds.id, job_type=JobType.SYNTHETIC_GENERATION,
@@ -103,6 +106,7 @@ def create_synthetic(
     return SyntheticJobOut(
         id=job.id, dataset_id=ds.id, status=job.status.value, row_count=len(synthetic),
         label=SYNTHETIC_LABEL, sample_real=real[:8], sample_synthetic=synthetic[:8],
+        numeric_stats=numeric_stats,
     )
 
 

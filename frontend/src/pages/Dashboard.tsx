@@ -36,6 +36,12 @@ export default function Dashboard() {
     });
   }, []);
 
+  // A self-service login (e.g. Patient) only ever has one record to pick from — jump
+  // straight to it instead of making them click the one item in the list.
+  useEffect(() => {
+    if (records.length === 1 && !selectedId) setSelectedId(records[0].id);
+  }, [records, selectedId]);
+
   // Load the protected view whenever a record is selected.
   useEffect(() => {
     if (!selectedId) return;

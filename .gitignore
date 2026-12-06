@@ -36,6 +36,8 @@ dist-ssr/
 build/
 .vite/
 *.local
+# TypeScript's incremental-build cache (regenerated on every `tsc`, not source).
+*.tsbuildinfo
 
 # ---- Generated / output datasets ----
 # Transformation outputs and synthetic datasets are runtime artifacts.
@@ -49,6 +51,11 @@ backend/uploads/
 .DS_Store
 Thumbs.db
 *.swp
+
+# ---- Scratch / verification artifacts ----
+.tmp_verify/
+*.tgz
+*.tar.gz
 
 # ---- Personal reference docs (local only, not tracked) ----
 Mode1_Access_Code_Guide.docx

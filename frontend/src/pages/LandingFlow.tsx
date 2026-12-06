@@ -14,7 +14,7 @@ const DOMAIN_TO_MODE: Record<string, string> = {
 
 function readLastInstitution(): Institution | null {
   try {
-    return JSON.parse(localStorage.getItem("last_institution") || "null");
+    return JSON.parse(sessionStorage.getItem("last_institution") || "null");
   } catch {
     return null;
   }

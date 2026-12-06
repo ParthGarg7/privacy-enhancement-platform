@@ -202,6 +202,11 @@ export default function AuthPanel({
               onChange={(e) => setSuKey(e.target.value)}
               placeholder="Provided by your institution"
             />
+            {institution.registration_key && (
+              <p className="subtle small">
+                Demo key for {institution.name}: <code>{institution.registration_key}</code>
+              </p>
+            )}
             {error && <div className="error">{error}</div>}
             <button className="primary-btn" type="submit" disabled={busy || !suRole}>
               {busy ? "Creating…" : "Create account"}

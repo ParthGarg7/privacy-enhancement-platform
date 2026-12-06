@@ -112,17 +112,19 @@ export default function AccessControl() {
                   const val = cellValue(role, f.name);
                   const auto = isAuto(role, f.name);
                   return (
-                    <td key={role} className="matrix-cell">
-                      <select
-                        className={`cell-select cell-${val}`}
-                        value={val}
-                        onChange={(e) => setCell(role, f.name, e.target.value)}
-                      >
-                        {["show", "mask", "restrict", "deny", "inherit"].map((a) => (
-                          <option key={a} value={a}>{ACTION_LABEL[a]}</option>
-                        ))}
-                      </select>
-                      {auto && val !== "inherit" && <span className="auto-tag">auto</span>}
+                    <td key={role}>
+                      <div className="matrix-cell">
+                        <select
+                          className={`cell-select cell-${val}`}
+                          value={val}
+                          onChange={(e) => setCell(role, f.name, e.target.value)}
+                        >
+                          {["show", "mask", "restrict", "deny", "inherit"].map((a) => (
+                            <option key={a} value={a}>{ACTION_LABEL[a]}</option>
+                          ))}
+                        </select>
+                        {auto && val !== "inherit" && <span className="auto-tag">auto</span>}
+                      </div>
                     </td>
                   );
                 })}
