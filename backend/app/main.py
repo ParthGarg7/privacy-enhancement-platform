@@ -1,9 +1,8 @@
 """
 FastAPI application entrypoint.
 
-Wires up CORS (so the React dev server can call the API), a health check, and the routers
-that exist so far. More routers (datasets, detection, the three modes, admin, websockets)
-are added as those modules land.
+Wires up CORS (so the React dev server can call the API), the startup warm-up (see lifespan
+below), a health check, and every router for the three modes plus auth/institutions/admin.
 """
 from __future__ import annotations
 

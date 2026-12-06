@@ -85,7 +85,7 @@ def create_synthetic(
         writer.writerows(synthetic)
 
     metadata = {"label": SYNTHETIC_LABEL, "rows": len(synthetic),
-                "generated": dt.datetime.utcnow().isoformat(),
+                "generated": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "note": "Synthetic data preserves patterns, not identities. No real record is reproduced."}
     db.add(TransformationResult(
         job_id=job.id, output_location=str(out_path), job_metadata=metadata,
@@ -93,7 +93,7 @@ def create_synthetic(
         validation_notes="No real individual is reproduced; marginal distributions preserved.",
     ))
     job.status = JobStatus.COMPLETED
-    job.completed_at = dt.datetime.utcnow()
+    job.completed_at = dt.datetime.now(dt.timezone.utc)
 
     log_event(db, action="generate_synthetic", outcome=EventOutcome.SUCCESS, user_id=user.id,
               resource_type="dataset", resource_id=ds.id,

@@ -188,7 +188,7 @@ def create_job(
     metadata = {
         "transformations": sorted({spec.get("action") for spec in plan.values()}),
         "retention_days": 30,
-        "generated": dt.datetime.utcnow().isoformat(),
+        "generated": dt.datetime.now(dt.timezone.utc).isoformat(),
         "note": "Pseudonymisation does not guarantee anonymisation.",
     }
 
@@ -198,7 +198,7 @@ def create_job(
         validation_status=ValidationStatus(v_status), validation_notes=v_notes,
     )
     job.status = JobStatus.COMPLETED
-    job.completed_at = dt.datetime.utcnow()
+    job.completed_at = dt.datetime.now(dt.timezone.utc)
     db.add(result)
 
     log_event(db, action="create_release", outcome=EventOutcome.SUCCESS, user_id=user.id,

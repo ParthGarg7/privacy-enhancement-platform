@@ -14,7 +14,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.models.enums import PolicyDecisionEnum
-from app.db.models.mixins import UUIDMixin
+from app.db.models.mixins import UUIDMixin, _utcnow
 
 
 class AccessRequest(UUIDMixin, Base):
@@ -27,9 +27,7 @@ class AccessRequest(UUIDMixin, Base):
     )
     dataset_id: Mapped[str | None] = mapped_column(ForeignKey("datasets.id"), nullable=True)
     purpose: Mapped[str] = mapped_column(String(100), nullable=False)
-    requested_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.utcnow()
-    )
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     decisions: Mapped[list["PolicyDecisionRecord"]] = relationship(
         back_populates="access_request", cascade="all, delete-orphan"

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.models.enums import EventOutcome
-from app.db.models.mixins import UUIDMixin
+from app.db.models.mixins import UUIDMixin, _utcnow
 
 
 class SecurityEvent(UUIDMixin, Base):
@@ -28,9 +28,7 @@ class SecurityEvent(UUIDMixin, Base):
     outcome: Mapped[EventOutcome] = mapped_column(
         SAEnum(EventOutcome, native_enum=False, length=20), nullable=False
     )
-    timestamp: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.utcnow(), index=True
-    )
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, index=True)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
     # Optional small, non-sensitive summary, e.g. "5 shown, 3 masked, 4 restricted".
     detail: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -43,9 +41,7 @@ class ConsentRecord(UUIDMixin, Base):
     # A reference to the data subject that is not identifying on its own.
     data_subject_ref: Mapped[str] = mapped_column(String(100), nullable=False)
     purpose: Mapped[str] = mapped_column(String(100), nullable=False)
-    granted_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.utcnow()
-    )
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
 class RetentionPolicy(UUIDMixin, Base):

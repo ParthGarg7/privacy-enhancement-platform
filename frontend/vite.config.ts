@@ -13,11 +13,6 @@ export default defineConfig({
         target: "http://localhost:8000",
         changeOrigin: true,
       },
-      // WebSocket endpoint for live audit feed / job progress.
-      "/ws": {
-        target: "ws://localhost:8000",
-        ws: true,
-      },
     },
   },
 });
