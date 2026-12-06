@@ -1,7 +1,7 @@
 """Pydantic models for Mode 2 (privacy-preserving sharing)."""
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 
 class FieldPlanItem(BaseModel):
@@ -32,6 +32,11 @@ class SharePreviewOut(BaseModel):
     dataset_type: str
     record_count: int
     fields: list[SharePreviewField]
+
+
+class ShareEmailRequest(BaseModel):
+    """Body for POST /api/sharing/jobs/{id}/email — send the release CSV to this address."""
+    recipient_email: EmailStr
 
 
 class ShareJobCreate(BaseModel):

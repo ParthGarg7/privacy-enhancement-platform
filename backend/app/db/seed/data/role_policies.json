@@ -1,18 +1,49 @@
 {
   "_comment": "Default risk ceiling per role+purpose. Used by the policy engine as a FALLBACK when no explicit role_field_permission matches. See docs/03_risk_rules_engine.md.",
   "hospital": [
-    {"role": "Receptionist",   "purpose": "scheduling",     "max_risk_level": "low"},
-    {"role": "Nurse",          "purpose": "treatment_prep", "max_risk_level": "medium"},
-    {"role": "Doctor",         "purpose": "treatment",      "max_risk_level": "high"},
-    {"role": "Billing Admin",  "purpose": "billing",        "max_risk_level": "medium"},
-    {"role": "Hospital Admin", "purpose": "administration", "max_risk_level": "high"}
+    {
+      "role": "Receptionist",
+      "purpose": "scheduling",
+      "max_risk_level": "low"
+    },
+    {
+      "role": "Nurse",
+      "purpose": "treatment_prep",
+      "max_risk_level": "medium"
+    },
+    {
+      "role": "Doctor",
+      "purpose": "treatment",
+      "max_risk_level": "high"
+    },
+    {
+      "role": "Billing Admin",
+      "purpose": "billing",
+      "max_risk_level": "medium"
+    },
+    {
+      "role": "Hospital Admin",
+      "purpose": "administration",
+      "max_risk_level": "high"
+    },
+    {
+      "role": "Patient",
+      "purpose": "self_view",
+      "max_risk_level": "low"
+    }
   ],
   "university": [
-    {"role": "Registrar", "purpose": "data_preparation", "max_risk_level": "high"}
+    {
+      "role": "Registrar",
+      "purpose": "data_preparation",
+      "max_risk_level": "high"
+    }
   ],
   "banking": [
-    {"role": "Bank Data Officer",   "purpose": "data_preparation",      "max_risk_level": "high"},
-    {"role": "Data Scientist",      "purpose": "fraud_model_training",  "max_risk_level": "low"},
-    {"role": "Compliance Officer",  "purpose": "oversight",             "max_risk_level": "medium"}
+    {
+      "role": "Bank Data Officer",
+      "purpose": "data_preparation",
+      "max_risk_level": "high"
+    }
   ]
 }

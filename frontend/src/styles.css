@@ -155,6 +155,16 @@ body { margin: 0; }
   font-weight: 600; cursor: pointer; font-size: 14px;
 }
 .actions-row button[disabled] { opacity: .6; cursor: default; }
+.email-release-row {
+  margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); max-width: 520px;
+}
+.email-release-row label { display: block; font-size: 12.5px; color: var(--subtle); margin-bottom: 6px; }
+.email-release-controls { display: flex; gap: 8px; }
+.email-release-controls input {
+  flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13.5px;
+}
+.email-release-controls button { white-space: nowrap; }
 .fields select, .dp-controls select, .dp-controls input {
   padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
 }
@@ -207,3 +217,95 @@ body { margin: 0; }
 .secondary-btn { padding: 9px 16px; border: 1px solid var(--accent); border-radius: 7px; background: #fff; color: var(--accent); font-weight: 600; cursor: pointer; margin-left: 10px; }
 
 @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+
+/* ---- Auth redesign (demo access on top, manual entry below) ---- */
+.auth-card { max-width: 480px; }
+.auth-card h1 { margin-top: 4px; }
+
+.demo-access { margin-top: 18px; }
+.demo-access-head { font-size: 13px; font-weight: 700; color: var(--text); }
+.demo-access-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px; margin-top: 10px;
+}
+.demo-access-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 9px;
+  padding: 10px 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .1s;
+}
+.demo-access-card:hover:not([disabled]) { border-color: var(--accent); box-shadow: 0 1px 4px rgba(43,108,176,.12); transform: translateY(-1px); }
+.demo-access-card[disabled] { opacity: .55; cursor: default; }
+.demo-access-role { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.demo-access-go { font-size: 12px; color: var(--accent); font-weight: 600; }
+
+.auth-divider {
+  display: flex; align-items: center; text-align: center; gap: 12px;
+  color: var(--subtle); font-size: 12.5px; margin: 20px 0 4px;
+}
+.auth-divider::before, .auth-divider::after {
+  content: ""; flex: 1; height: 1px; background: var(--border);
+}
+
+.auth-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.auth-form label { font-size: 13px; font-weight: 600; margin-top: 8px; }
+.auth-form input, .auth-form select {
+  padding: 9px 11px; border: 1px solid var(--border); border-radius: 7px; font-size: 14px; background: #fff;
+}
+.auth-form input:focus, .auth-form select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(43,108,176,.12); }
+
+.auth-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.text-link { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; padding: 0; font-weight: 600; }
+.text-link:hover { text-decoration: underline; }
+.info-note {
+  margin-top: 10px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+  border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.45;
+}
+
+/* ---- Mode 3: DP privacy-budget meter + grouped result ---- */
+.budget { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin: 6px 0 16px; max-width: 520px; }
+.budget-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.budget-bar { height: 10px; background: #eef0f2; border-radius: 999px; overflow: hidden; }
+.budget-fill { height: 100%; background: linear-gradient(90deg, #1a7f44, #2b6cb0); transition: width .3s ease; }
+.budget .subtle.small { margin-top: 6px; }
+
+.dp-result { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.dp-result .dp-meta { font-size: 13px; color: var(--subtle); }
+.dp-result .dp-meta strong { color: var(--text); }
+.group-table { max-width: 520px; margin-top: 4px; }
+.group-table .value { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ---- Mode 1 admin: tabs + access-control matrix ---- */
+.mode1-tabs { display: flex; gap: 6px; padding: 10px 28px 0; border-bottom: 1px solid var(--border); background: var(--panel); }
+.mode1-tabs .tab { background: none; border: 0; padding: 10px 16px; cursor: pointer; font-size: 14px; color: var(--subtle); border-bottom: 2px solid transparent; }
+.mode1-tabs .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+.matrix-actions { display: flex; align-items: center; gap: 10px; }
+.saved-note { color: var(--allow); font-size: 13px; font-weight: 600; }
+
+.matrix-scroll { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.matrix-table { border-collapse: collapse; font-size: 13px; width: 100%; background: var(--panel); }
+.matrix-table th {
+  position: sticky; top: 0; z-index: 1; background: #fafbfc; color: var(--subtle);
+  text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border);
+  font-size: 12px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap;
+}
+.matrix-table td { padding: 6px 10px; border-bottom: 1px solid #f0f2f4; white-space: nowrap; }
+.matrix-field-head { min-width: 180px; }
+.matrix-cell { display: flex; align-items: center; gap: 6px; }
+.cell-select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; background: #fff; cursor: pointer; }
+.cell-select.cell-show { color: var(--allow); border-color: #bfe3cb; }
+.cell-select.cell-mask { color: var(--mask); border-color: #f0dca8; }
+.cell-select.cell-restrict { color: var(--restrict); border-color: #f3c2c2; }
+.cell-select.cell-deny { color: #4b5563; border-color: #d6dae0; background: #f3f4f6; }
+.cell-select.cell-inherit { color: var(--subtle); border-style: dashed; }
+/* Color the OPEN dropdown's option list too, not just the collapsed/selected value — each
+   option is colored by what it means, regardless of which one is currently selected. */
+.cell-select option[value="show"] { color: var(--allow); }
+.cell-select option[value="mask"] { color: var(--mask); }
+.cell-select option[value="restrict"] { color: var(--restrict); }
+.cell-select option[value="deny"] { color: #4b5563; }
+.cell-select option[value="inherit"] { color: var(--subtle); }
+.auto-tag {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--subtle); background: #eef0f2; border-radius: 999px; padding: 1px 6px;
+}

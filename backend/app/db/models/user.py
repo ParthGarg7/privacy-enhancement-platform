@@ -18,6 +18,16 @@ class User(UUIDMixin, TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Set only for self-service roles (e.g. Patient): ties this login to the ONE record they
+    # may view. Staff accounts leave this null and are instead scoped by role/purpose, not by
+    # a single record. Enforced in app/api/datasets.py, not just trusted here.
+    # use_alter=True: this FK plus Dataset.uploaded_by -> users.id forms a table cycle
+    # (users -> dataset_records -> datasets -> users); without it, SQLAlchemy can't
+    # topologically order DROP/CREATE TABLE and warns on every drop_all() in seeding/tests.
+    linked_record_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dataset_records.id", use_alter=True, name="fk_users_linked_record_id"),
+        nullable=True,
+    )
 
     organization: Mapped["Organization"] = relationship(back_populates="users")
     # A user may hold more than one role (many-to-many via user_roles).

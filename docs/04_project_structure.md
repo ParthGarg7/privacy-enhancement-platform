@@ -1,7 +1,16 @@
 # Project Structure & Git Workflow
 
-Single repository (not a GitHub org) - `ai-privacy-platform`. Monorepo: backend, frontend, and
-docker config live together so the whole team works from one place and one history.
+> **Status note (see `07_implementation_status.md`):** this document records the
+> *design-phase* folder layout. Docker (`Dockerfile`, `docker/docker-compose.*.yml`) and the
+> `alembic/` migrations scaffold described below were built as planned, then removed once the
+> project moved to running natively (SQLite, drop-all/create-all reseeding, zero required
+> infrastructure). Those paths no longer exist in the repo; treat them below as a decision that
+> was reconsidered and dropped, not as shipped structure.
+
+# Project Structure & Git Workflow
+
+Single repository (not a GitHub org) - `ai-privacy-platform`. Monorepo: backend and frontend
+live together so the whole team works from one place and one history.
 
 ## Folder Layout
 

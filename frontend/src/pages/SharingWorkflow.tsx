@@ -14,6 +14,7 @@ import {
   buildFieldPlan,
   downloadFile,
   releaseDownloadUrl,
+  emailRelease,
 } from "../api/client";
 import type {
   Dataset,
@@ -33,6 +34,10 @@ export default function SharingWorkflow() {
   const [plan, setPlan] = useState<Record<string, string>>({});
   const [job, setJob] = useState<ShareJob | null>(null);
   const [busy, setBusy] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailResult, setEmailResult] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   // Load the dataset, its raw records, and the scenarios once.
   useEffect(() => {
@@ -64,6 +69,8 @@ export default function SharingWorkflow() {
   async function generate() {
     if (!dataset || !scenario) return;
     setBusy(true);
+    setEmailResult(null);
+    setEmailError(null);
     try {
       setJob(await createRelease(dataset.id, scenario.purpose, buildFieldPlan(plan)));
     } finally {
@@ -190,6 +197,49 @@ export default function SharingWorkflow() {
                 </button>
               )}
             </div>
+
+            {job && (
+              <div className="email-release-row">
+                <label htmlFor="release-email">Send release to an email address</label>
+                <div className="email-release-controls">
+                  <input
+                    id="release-email"
+                    type="email"
+                    placeholder="recipient@example.com"
+                    value={recipientEmail}
+                    onChange={(e) => {
+                      setRecipientEmail(e.target.value);
+                      setEmailResult(null);
+                      setEmailError(null);
+                    }}
+                  />
+                  <button
+                    className="secondary-btn"
+                    disabled={emailBusy || !recipientEmail.trim()}
+                    onClick={async () => {
+                      setEmailBusy(true);
+                      setEmailError(null);
+                      setEmailResult(null);
+                      try {
+                        const res = await emailRelease(job.id, recipientEmail.trim());
+                        setEmailResult(`Sent to ${res.recipient_email}`);
+                      } catch (e) {
+                        setEmailError(
+                          (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+                            ?? "Could not send email"
+                        );
+                      } finally {
+                        setEmailBusy(false);
+                      }
+                    }}
+                  >
+                    {emailBusy ? "Sending…" : "Send to email"}
+                  </button>
+                </div>
+                {emailResult && <span className="saved-note">{emailResult} ✓</span>}
+                {emailError && <div className="error">{emailError}</div>}
+              </div>
+            )}
           </>
         )}
       </div>

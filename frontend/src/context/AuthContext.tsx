@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Try to restore the session from a stored token on first load.
   useEffect(() => {
-    const token = localStorage.getItem("access_token");
+    const token = sessionStorage.getItem("access_token");
     if (!token) {
       setLoading(false);
       return;
@@ -38,20 +38,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .getMe()
       .then(setUser)
       .catch(() => {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
+        sessionStorage.removeItem("access_token");
+        sessionStorage.removeItem("refresh_token");
       })
       .finally(() => setLoading(false));
   }, []);
 
+  // Remember which institution the user last entered, so after sign-out we return them to that
+  // institution's login screen (to pick another demo role) rather than the mode picker.
+  function rememberInstitution(u: User) {
+    try {
+      sessionStorage.setItem(
+        "last_institution",
+        JSON.stringify({ id: u.org_id, name: u.organization, domain_type: u.domain_type })
+      );
+    } catch {
+      /* sessionStorage unavailable — non-fatal */
+    }
+  }
+
   async function signIn(usernameOrEmail: string, password: string) {
     await apiClient.login(usernameOrEmail, password);
-    setUser(await apiClient.getMe());
+    const u = await apiClient.getMe();
+    rememberInstitution(u);
+    setUser(u);
   }
 
   async function signUp(payload: SignUpPayload) {
     await apiClient.signup(payload);
-    setUser(await apiClient.getMe());
+    const u = await apiClient.getMe();
+    rememberInstitution(u);
+    setUser(u);
   }
 
   function signOut() {

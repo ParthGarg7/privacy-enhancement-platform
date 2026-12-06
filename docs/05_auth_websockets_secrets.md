@@ -1,3 +1,13 @@
+> **Status note (see `07_implementation_status.md`):** this document records the
+> *design-phase* reasoning for auth and realtime. The JWT/Argon2id/Redis-blacklist auth design
+> below was built as described. The WebSocket plan was **not** built — the final project has no
+> live/two-way channel (no admin dashboard watching a live event feed, no job cancellation over
+> a socket). Every admin interaction (e.g. editing the Mode 1 access-control matrix) is a normal
+> REST call instead. The reasoning below is kept for the project report; treat the WebSocket
+> sections as a decision that was reconsidered and dropped, not as shipped behaviour.
+
+---
+
 # Auth, WebSockets & Secrets Management
 
 ## Auth Strategy: JWT

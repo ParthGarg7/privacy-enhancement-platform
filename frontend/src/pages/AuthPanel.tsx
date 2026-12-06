@@ -1,6 +1,9 @@
-// Step 3 of onboarding: log in or sign up, scoped to the chosen institution.
-// - Login: username + password (plus one-click demo roles for this institution).
-// - Sign up: full name, username, password, role (admin excluded), and the institution key.
+// Final onboarding step: authenticate into the chosen institution.
+//
+// Layout (white theme): quick demo access on TOP (one click signs in instantly, no password),
+// then a divider, then manual entry BELOW — either the login form or, where self-signup is
+// allowed, the create-account form. "Forgot password?" shows an honest contact-admin note
+// (this demo has no self-service reset).
 import { FormEvent, useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { getDemoAccounts, getInstitutionRoles } from "../api/client";
@@ -8,10 +11,14 @@ import type { DemoAccount, Institution } from "../api/client";
 
 type Tab = "login" | "signup";
 
+const MODE_SUBTITLE: Record<string, string> = {
+  hospital: "Mode 1 · Internal Privacy Protection",
+  university: "Mode 2 · Privacy-Preserving Sharing",
+  banking: "Mode 3 · Privacy-Preserving AI / Analytics",
+};
+
 function errorMessage(e: unknown, fallback: string): string {
-  return (
-    (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? fallback
-  );
+  return (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? fallback;
 }
 
 export default function AuthPanel({
@@ -25,6 +32,7 @@ export default function AuthPanel({
   const [tab, setTab] = useState<Tab>("login");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
 
   // Login fields
   const [username, setUsername] = useState("");
@@ -39,7 +47,7 @@ export default function AuthPanel({
   const [suKey, setSuKey] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
 
-  // Mode 2 (university) uses a single provisioned role, so self-signup is not offered there.
+  // University (Mode 2) uses a single provisioned role, so self-signup is not offered there.
   const allowSignup = institution.domain_type !== "university";
 
   useEffect(() => {
@@ -48,6 +56,12 @@ export default function AuthPanel({
       .catch(() => setDemos([]));
     getInstitutionRoles(institution.id).then(setRoles).catch(() => setRoles([]));
   }, [institution]);
+
+  function switchTab(next: Tab) {
+    setTab(next);
+    setError(null);
+    setShowForgot(false);
+  }
 
   async function doLogin(e: FormEvent) {
     e.preventDefault();
@@ -62,16 +76,14 @@ export default function AuthPanel({
     }
   }
 
-  async function quick(acc: DemoAccount) {
+  // Demo access: fill the login form with the seeded credentials. The user then presses
+  // "Sign in" to enter — we deliberately do NOT auto-submit.
+  function fillDemo(acc: DemoAccount) {
+    setTab("login");
     setError(null);
-    setBusy(true);
-    try {
-      await signIn(acc.username, acc.password);
-    } catch {
-      setError("Quick login failed");
-    } finally {
-      setBusy(false);
-    }
+    setShowForgot(false);
+    setUsername(acc.username);
+    setPassword(acc.password);
   }
 
   async function doSignup(e: FormEvent) {
@@ -96,57 +108,89 @@ export default function AuthPanel({
 
   return (
     <div className="login-wrap">
-      <div className="login-card">
+      <div className="login-card auth-card">
         <button className="back-link" onClick={onBack}>&larr; Change institution</button>
         <h1>{institution.name}</h1>
+        <p className="subtle">{MODE_SUBTITLE[institution.domain_type] ?? "Sign in to continue"}</p>
 
-        {allowSignup && (
-          <div className="tabs">
-            <button className={tab === "login" ? "tab active" : "tab"} onClick={() => setTab("login")}>
-              Log in
-            </button>
-            <button className={tab === "signup" ? "tab active" : "tab"} onClick={() => setTab("signup")}>
-              Sign up
-            </button>
+        {/* --- Quick demo access on top --- */}
+        {demos.length > 0 && (
+          <div className="demo-access">
+            <div className="demo-access-head">Demo access</div>
+            <p className="subtle small">Pick a role to fill the login form below, then press Sign in.</p>
+            <div className="demo-access-grid">
+              {demos.map((a) => (
+                <button
+                  key={a.username}
+                  className="demo-access-card"
+                  onClick={() => fillDemo(a)}
+                  disabled={busy}
+                >
+                  <span className="demo-access-role">{a.role}</span>
+                  <span className="demo-access-go">Fill form &rarr;</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
-        {tab === "login" && (
-          <>
-            <form onSubmit={doLogin}>
-              <label>Username</label>
-              <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
-              <label>Password</label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              {error && <div className="error">{error}</div>}
-              <button className="primary-btn" type="submit" disabled={busy}>
-                {busy ? "Signing in…" : "Sign in"}
-              </button>
-            </form>
+        {/* --- Divider --- */}
+        <div className="auth-divider">
+          <span>{tab === "signup" ? "or create a new account" : "or sign in with your credentials"}</span>
+        </div>
 
-            {demos.length > 0 && (
-              <div className="demo-section">
-                <p className="subtle">Demo roles for this institution:</p>
-                <div className="demo-buttons">
-                  {demos.map((a) => (
-                    <button key={a.username} className="demo-btn" onClick={() => quick(a)} disabled={busy}>
-                      {a.role}
-                    </button>
-                  ))}
-                </div>
+        {/* --- Manual entry: login or signup --- */}
+        {tab === "login" && (
+          <form onSubmit={doLogin} className="auth-form">
+            <label>Username or email</label>
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+            />
+            <label>Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+            {error && <div className="error">{error}</div>}
+            <button className="primary-btn" type="submit" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+            <div className="auth-links">
+              {allowSignup && (
+                <button type="button" className="text-link" onClick={() => switchTab("signup")}>
+                  No account? Create one
+                </button>
+              )}
+              <button type="button" className="text-link" onClick={() => setShowForgot((s) => !s)}>
+                Forgot password?
+              </button>
+            </div>
+            {showForgot && (
+              <div className="info-note">
+                Password resets aren&rsquo;t self-service in this demo. Contact your institution&rsquo;s
+                administrator to reset your password.
               </div>
             )}
-          </>
+          </form>
         )}
 
         {allowSignup && tab === "signup" && (
-          <form onSubmit={doSignup}>
+          <form onSubmit={doSignup} className="auth-form">
             <label>Full name</label>
             <input value={suName} onChange={(e) => setSuName(e.target.value)} />
             <label>Username</label>
-            <input value={suUser} onChange={(e) => setSuUser(e.target.value)} />
+            <input value={suUser} onChange={(e) => setSuUser(e.target.value)} autoComplete="username" />
             <label>Password</label>
-            <input type="password" value={suPass} onChange={(e) => setSuPass(e.target.value)} />
+            <input
+              type="password"
+              value={suPass}
+              onChange={(e) => setSuPass(e.target.value)}
+              autoComplete="new-password"
+            />
             <label>Role</label>
             <select value={suRole} onChange={(e) => setSuRole(e.target.value)}>
               <option value="">— Select a role —</option>
@@ -158,10 +202,20 @@ export default function AuthPanel({
               onChange={(e) => setSuKey(e.target.value)}
               placeholder="Provided by your institution"
             />
+            {institution.registration_key && (
+              <p className="subtle small">
+                Demo key for {institution.name}: <code>{institution.registration_key}</code>
+              </p>
+            )}
             {error && <div className="error">{error}</div>}
             <button className="primary-btn" type="submit" disabled={busy || !suRole}>
               {busy ? "Creating…" : "Create account"}
             </button>
+            <div className="auth-links">
+              <button type="button" className="text-link" onClick={() => switchTab("login")}>
+                Have an account? Log in
+              </button>
+            </div>
             <p className="subtle small">
               Admin accounts cannot be created here — they are provisioned by the institution.
             </p>

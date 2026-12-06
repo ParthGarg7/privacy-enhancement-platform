@@ -8,12 +8,60 @@ const api = axios.create({ baseURL: "" });
 // Attach the access token (if any) to every request.
 // In axios v1 `config.headers` is always an AxiosHeaders instance inside interceptors.
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("access_token");
+  const token = sessionStorage.getItem("access_token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
+
+// The access token is short-lived (30 min — see backend ACCESS_TOKEN_EXPIRE_MINUTES). Without
+// this, any request made after it expires 401s and the app falls back to the login screen even
+// though the session is still "current" (same tab, refresh token still valid for 7 days) — which
+// is exactly what made a page refresh mid-workflow feel like it "lost" your place. On a 401 we
+// silently exchange the refresh token for a new access token and retry the original request
+// once; concurrent 401s share a single in-flight refresh instead of each racing their own.
+let refreshInFlight: Promise<string> | null = null;
+
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = sessionStorage.getItem("refresh_token");
+  if (!refreshToken) throw new Error("No refresh token");
+  const res = await axios.post("/api/auth/refresh", { refresh_token: refreshToken });
+  sessionStorage.setItem("access_token", res.data.access_token);
+  sessionStorage.setItem("refresh_token", res.data.refresh_token);
+  return res.data.access_token;
+}
+
+api.interceptors.response.use(
+  (res) => res,
+  async (error) => {
+    const original = error.config;
+    const status = error.response?.status;
+    // /api/auth/me SHOULD retry-after-refresh (that's the main case: access token expired
+    // after sitting on the page a while, refresh token is still good). Login/signup/refresh/
+    // logout itself never should — a failed login attempt isn't a session to refresh.
+    const url: string = typeof original?.url === "string" ? original.url : "";
+    const isNonRetryableAuthCall = ["/api/auth/login", "/api/auth/signup", "/api/auth/refresh", "/api/auth/logout"]
+      .some((p) => url.includes(p));
+    if (status !== 401 || isNonRetryableAuthCall || original?._retried) {
+      return Promise.reject(error);
+    }
+    original._retried = true;
+    try {
+      refreshInFlight = refreshInFlight ?? refreshAccessToken();
+      const newToken = await refreshInFlight;
+      original.headers = original.headers ?? {};
+      original.headers.Authorization = `Bearer ${newToken}`;
+      return api(original);
+    } catch {
+      sessionStorage.removeItem("access_token");
+      sessionStorage.removeItem("refresh_token");
+      return Promise.reject(error);
+    } finally {
+      refreshInFlight = null;
+    }
+  }
+);
 
 // ---- Types mirroring the backend response shapes ----
 export interface DemoAccount {
@@ -70,6 +118,11 @@ export interface ShareJob {
 }
 
 // ---- Mode 3 (synthetic + DP) ----
+export interface NumericStatSummary {
+  mean: number;
+  median: number;
+  mode: number;
+}
 export interface SyntheticJob {
   id: string;
   dataset_id: string;
@@ -78,6 +131,7 @@ export interface SyntheticJob {
   label: string;
   sample_real: Record<string, unknown>[];
   sample_synthetic: Record<string, unknown>[];
+  numeric_stats: Record<string, { real: NumericStatSummary; synthetic: NumericStatSummary }>;
 }
 export interface DPResult {
   operation: string;
@@ -85,6 +139,19 @@ export interface DPResult {
   noisy_answer: number;
   epsilon_spent: number;
   epsilon_remaining: number;
+  mechanism?: string;
+  delta?: number;
+  note: string;
+}
+export interface DPGroupResult {
+  operation: string;
+  field: string;
+  group_by: string;
+  groups: Record<string, number>;
+  epsilon_spent: number;
+  epsilon_remaining: number;
+  mechanism?: string;
+  delta?: number;
   note: string;
 }
 
@@ -124,15 +191,15 @@ export async function login(usernameOrEmail: string, password: string) {
     username_or_email: usernameOrEmail,
     password,
   });
-  localStorage.setItem("access_token", res.data.access_token);
-  localStorage.setItem("refresh_token", res.data.refresh_token);
+  sessionStorage.setItem("access_token", res.data.access_token);
+  sessionStorage.setItem("refresh_token", res.data.refresh_token);
 }
 
 export function logout() {
   // Best-effort server revoke; clear local tokens regardless.
   api.post("/api/auth/logout").catch(() => undefined);
-  localStorage.removeItem("access_token");
-  localStorage.removeItem("refresh_token");
+  sessionStorage.removeItem("access_token");
+  sessionStorage.removeItem("refresh_token");
 }
 
 export async function getMe(): Promise<User> {
@@ -144,6 +211,7 @@ export interface Institution {
   id: string;
   name: string;
   domain_type: string;
+  registration_key: string;
 }
 
 export async function getInstitutions(mode: string): Promise<Institution[]> {
@@ -163,12 +231,32 @@ export async function signup(payload: {
   registration_key: string;
 }) {
   const res = await api.post("/api/auth/signup", payload);
-  localStorage.setItem("access_token", res.data.access_token);
-  localStorage.setItem("refresh_token", res.data.refresh_token);
+  sessionStorage.setItem("access_token", res.data.access_token);
+  sessionStorage.setItem("refresh_token", res.data.refresh_token);
 }
 
 export async function getDemoAccounts(): Promise<DemoAccount[]> {
   return (await api.get("/api/meta/demo-accounts")).data;
+}
+
+// ---- Mode 1 admin: role x field access matrix ----
+export interface MatrixCell { action: string; explicit: boolean; }
+export interface FieldInfo { name: string; risk_level: string; }
+export interface FieldMatrix {
+  dataset_type: string;
+  organization: string;
+  fields: FieldInfo[];
+  roles: string[];
+  actions: string[];
+  matrix: Record<string, Record<string, MatrixCell>>;
+}
+export async function getFieldMatrix(): Promise<FieldMatrix> {
+  return (await api.get("/api/admin/field-matrix")).data;
+}
+export async function updateFieldMatrix(
+  updates: { role_name: string; field_name: string; action: string }[]
+): Promise<FieldMatrix> {
+  return (await api.put("/api/admin/field-matrix", { updates })).data;
 }
 
 export async function getDatasets(): Promise<Dataset[]> {
@@ -305,10 +393,14 @@ export async function createRelease(
 export function releaseDownloadUrl(jobId: string): string {
   return `/api/sharing/jobs/${jobId}/download`;
 }
+export async function emailRelease(jobId: string, recipientEmail: string): Promise<{ sent: boolean; recipient_email: string }> {
+  return (await api.post(`/api/sharing/jobs/${jobId}/email`, { recipient_email: recipientEmail })).data;
+}
 
 // ---- Mode 3 calls ----
-export async function createSynthetic(datasetId: string, count: number): Promise<SyntheticJob> {
-  return (await api.post("/api/synthetic/jobs", { dataset_id: datasetId, count })).data;
+export async function createSynthetic(datasetId: string): Promise<SyntheticJob> {
+  // No row count to pick: the backend always generates as many synthetic rows as real ones.
+  return (await api.post("/api/synthetic/jobs", { dataset_id: datasetId })).data;
 }
 export function syntheticDownloadUrl(jobId: string): string {
   return `/api/synthetic/jobs/${jobId}/download`;
@@ -318,7 +410,9 @@ export async function dpQuery(
   field: string,
   operation: "average" | "count_over",
   epsilon: number,
-  threshold?: number
+  threshold?: number,
+  lower?: number,
+  upper?: number
 ): Promise<DPResult> {
   return (
     await api.post("/api/analytics/query", {
@@ -327,6 +421,34 @@ export async function dpQuery(
       operation,
       epsilon,
       threshold,
+      lower,
+      upper,
+    })
+  ).data;
+}
+
+// Grouped DP breakdown: one numeric field aggregated per category. The whole breakdown costs
+// epsilon ONCE (parallel composition over disjoint groups) — see the backend dp_engine.
+export async function dpGroupQuery(
+  datasetId: string,
+  field: string,
+  groupBy: string,
+  operation: "average" | "count_over",
+  epsilon: number,
+  threshold?: number,
+  lower?: number,
+  upper?: number
+): Promise<DPGroupResult> {
+  return (
+    await api.post("/api/analytics/group-query", {
+      dataset_id: datasetId,
+      field,
+      group_by: groupBy,
+      operation,
+      epsilon,
+      threshold,
+      lower,
+      upper,
     })
   ).data;
 }

@@ -35,12 +35,32 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
+    # Keys the HMAC used for Mode 2 pseudonymisation. Change in every real environment.
+    PSEUDONYMISATION_SECRET: str = "dev-only-pseudonymisation-secret-change-me"
+
     # ---- CORS ----
     # Comma-separated string in .env; parsed to a list by the property below.
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # ---- PII detection ----
     SPACY_MODEL: str = "en_core_web_sm"
+
+    # ---- Email (Mode 2: "send release to an email address") ----
+    # Any standard SMTP provider works (Gmail app password, Outlook, Mailtrap/Ethereal for testing).
+    # Left blank by default: the /email endpoint then returns a clear "not configured" error
+    # instead of silently pretending to send.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_USE_TLS: bool = True
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_FROM_NAME: str = "AI Privacy Enhancement Platform"
+
+    @property
+    def smtp_configured(self) -> bool:
+        """True once real SMTP credentials have been filled in (vs. the blank dev default)."""
+        return bool(self.SMTP_HOST and self.SMTP_FROM_EMAIL)
 
     @property
     def cors_origins_list(self) -> list[str]:

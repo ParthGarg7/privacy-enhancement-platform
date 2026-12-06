@@ -23,6 +23,11 @@ from app.services.record_view import build_record_view, default_purpose_for_user
 router = APIRouter(prefix="/api", tags=["records"])
 
 
+def _is_patient(user: User) -> bool:
+    """A self-service login scoped to exactly one record (see User.linked_record_id)."""
+    return any(r.name == "Patient" for r in user.roles)
+
+
 @router.get("/datasets", response_model=list[DatasetOut])
 def list_datasets(
     db: Session = Depends(get_db),
@@ -46,10 +51,22 @@ def list_records(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> list[RecordSummary]:
-    """List records in a dataset as neutral labels (Record 1..N) — no sensitive values leaked."""
+    """List records in a dataset as neutral labels (Record 1..N) — no sensitive values leaked.
+
+    A Patient login is self-service and record-scoped: it sees its own linked record only
+    (labelled "My record"), never the rest of the dataset, regardless of dataset_id.
+    """
     dataset = db.get(Dataset, dataset_id)
     if dataset is None or dataset.org_id != user.org_id:
         raise HTTPException(status_code=404, detail="Dataset not found")
+
+    if _is_patient(user):
+        if user.linked_record_id is None:
+            return []
+        record = db.get(DatasetRecord, user.linked_record_id)
+        if record is None or record.dataset_id != dataset_id:
+            return []
+        return [RecordSummary(id=record.id, label="My record")]
 
     records = db.query(DatasetRecord).filter(
         DatasetRecord.dataset_id == dataset_id
@@ -69,6 +86,10 @@ def view_record(
     """Return the role-aware, privacy-protected view of a single record (Mode 1)."""
     record = db.get(DatasetRecord, record_id)
     if record is None or record.dataset.org_id != user.org_id:
+        raise HTTPException(status_code=404, detail="Record not found")
+    # A Patient login may only ever view its own linked record — never anyone else's, even
+    # by guessing another record's id.
+    if _is_patient(user) and record.id != user.linked_record_id:
         raise HTTPException(status_code=404, detail="Record not found")
 
     # Resolve the purpose (explicit query param, else the user's default role purpose).

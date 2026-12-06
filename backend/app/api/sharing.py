@@ -6,6 +6,7 @@ Mode 2 API — privacy-preserving data sharing.
   GET  /api/sharing/jobs           -> list this org's release jobs
   GET  /api/sharing/jobs/{id}      -> one job's detail
   GET  /api/sharing/jobs/{id}/download -> download the transformed release CSV
+  POST /api/sharing/jobs/{id}/email    -> email the transformed release CSV to an address
 
 Data-preparation roles create releases; any same-org user may download an approved release
 (the External Recruiter only ever sees the transformed output, never the original dataset).
@@ -32,6 +33,7 @@ from app.db.models import (
 from app.db.models.enums import EventOutcome, JobStatus, JobType, ValidationStatus
 from app.schemas.sharing import (
     ScenarioOut,
+    ShareEmailRequest,
     SharePreviewField,
     SharePreviewOut,
     ShareJobCreate,
@@ -39,6 +41,7 @@ from app.schemas.sharing import (
 )
 from app.services import sharing, sharing_scenarios
 from app.services.audit import log_event
+from app.services.email import EmailNotConfigured, send_email
 from app.services.pii_detection import detect_in_record
 from app.services.risk_engine import assess_record, load_active_rules
 
@@ -188,7 +191,7 @@ def create_job(
     metadata = {
         "transformations": sorted({spec.get("action") for spec in plan.values()}),
         "retention_days": 30,
-        "generated": dt.datetime.utcnow().isoformat(),
+        "generated": dt.datetime.now(dt.timezone.utc).isoformat(),
         "note": "Pseudonymisation does not guarantee anonymisation.",
     }
 
@@ -198,7 +201,7 @@ def create_job(
         validation_status=ValidationStatus(v_status), validation_notes=v_notes,
     )
     job.status = JobStatus.COMPLETED
-    job.completed_at = dt.datetime.utcnow()
+    job.completed_at = dt.datetime.now(dt.timezone.utc)
     db.add(result)
 
     log_event(db, action="create_release", outcome=EventOutcome.SUCCESS, user_id=user.id,
@@ -250,3 +253,56 @@ def download(job_id: str, db: Session = Depends(get_db), user: User = Depends(ge
     log_event(db, action="download_release", outcome=EventOutcome.SUCCESS, user_id=user.id,
               resource_type="transformation_job", resource_id=job.id)
     return FileResponse(path, media_type="text/csv", filename=f"release_{job_id}.csv")
+
+
+@router.post("/jobs/{job_id}/email")
+def email_release(
+    job_id: str,
+    payload: ShareEmailRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*_PREP_ROLES)),
+) -> dict:
+    """Email a completed release CSV directly to an address (same-org job only).
+
+    Only the data-preparation roles may do this (same gate as creating the release) — emailing
+    a release is itself a disclosure, so it is audit-logged exactly like a download.
+    """
+    job = db.get(TransformationJob, job_id)
+    if job is None or job.org_id != user.org_id:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if not job.result or not job.result.output_location:
+        raise HTTPException(status_code=400, detail="No output available")
+    path = Path(job.result.output_location)
+    if not path.exists():
+        raise HTTPException(status_code=410, detail="Output file no longer available")
+
+    filename = f"release_{job_id}.csv"
+    subject = f"[{user.organization.name}] Privacy-preserving data release ({job.purpose})"
+    body = (
+        f"Attached is the transformed, privacy-preserving release '{filename}'.\n\n"
+        f"Purpose: {job.purpose}\n"
+        f"Records: {(job.result.job_metadata or {}).get('record_count', 'n/a')}\n"
+        f"Validation: {job.result.validation_status.value}\n\n"
+        "This file has already been pseudonymised / masked per the organization's sharing "
+        "policy. Pseudonymisation does not guarantee anonymisation — re-identification may "
+        "still be possible by combining this data with other sources, so handle it accordingly.\n\n"
+        f"Sent by {user.full_name} via the AI Privacy Enhancement Platform."
+    )
+
+    try:
+        send_email(payload.recipient_email, subject, body, attachment_path=path, attachment_filename=filename)
+    except EmailNotConfigured as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except OSError as e:
+        log_event(db, action="email_release", outcome=EventOutcome.ERROR, user_id=user.id,
+                  resource_type="transformation_job", resource_id=job.id,
+                  ip_address=request.client.host if request.client else None,
+                  detail=f"email to {payload.recipient_email} failed: {e}")
+        raise HTTPException(status_code=502, detail=f"Could not send email: {e}") from e
+
+    log_event(db, action="email_release", outcome=EventOutcome.SUCCESS, user_id=user.id,
+              resource_type="transformation_job", resource_id=job.id,
+              ip_address=request.client.host if request.client else None,
+              detail=f"release job {job.id} emailed to {payload.recipient_email}")
+    return {"sent": True, "recipient_email": payload.recipient_email}

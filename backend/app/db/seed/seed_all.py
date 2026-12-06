@@ -16,6 +16,7 @@ ENVIRONMENT=production, so it can never wipe a real deployment.
 from __future__ import annotations
 
 import json
+import random
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -35,6 +36,7 @@ from app.db.models import (
     User,
 )
 from app.db.models.enums import DomainType, FieldAction, MatchType, RiskLevel, SourceType
+from app.db.seed import demo_data
 from app.db.seed.demo_data import GENERATORS
 
 # Directory holding the JSON seed files.
@@ -43,8 +45,12 @@ _DATA_DIR = Path(__file__).parent / "data"
 # Default password for ALL demo accounts (demo only — stated openly in docs/README).
 DEMO_PASSWORD = "Demo@1234"
 
-# How many synthetic records to create per organization.
+# How many synthetic records to create per organization. Banking (Mode 3) gets more, and a
+# FIXED seed, so the synthetic-data/DP demo has a large, stable dataset that looks the same
+# every time you reseed — not a different random sample each run.
 RECORDS_PER_ORG = 25
+RECORDS_PER_ORG_BY_DOMAIN = {"banking": 200}
+BANKING_SEED = 20261207
 
 
 def _load(name: str) -> dict:
@@ -110,6 +116,7 @@ def seed() -> None:
 
             # --- Roles + their policies + demo users ---
             roles_by_name: dict[str, Role] = {}
+            demo_users_by_role: dict[str, User] = {}
             for policy in role_policies.get(domain, []):
                 role_name = policy["role"]
                 if role_name not in roles_by_name:
@@ -131,6 +138,7 @@ def seed() -> None:
                     user.roles.append(role)
                     db.add(user)
                     created_accounts.append((domain, username, role_name))
+                    demo_users_by_role[role_name] = user
 
                 # Role policy (risk ceiling fallback).
                 db.add(RolePolicy(
@@ -163,11 +171,26 @@ def seed() -> None:
             )
             db.add(dataset)
             db.flush()
-            for _ in range(RECORDS_PER_ORG):
-                db.add(DatasetRecord(dataset_id=dataset.id, raw_data=generator()))
+
+            record_count = RECORDS_PER_ORG_BY_DOMAIN.get(domain, RECORDS_PER_ORG)
+            if domain == "banking":
+                # Fixed seed -> the same 200 "random" transactions every time this is run,
+                # instead of a fresh random sample each reseed.
+                random.seed(BANKING_SEED)
+                demo_data.fake.seed_instance(BANKING_SEED)
+            created_records = [DatasetRecord(dataset_id=dataset.id, raw_data=generator())
+                               for _ in range(record_count)]
+            db.add_all(created_records)
+            db.flush()
+
+            # The demo "Patient" account (if this domain has one) is a self-service login: it
+            # should see exactly one record, as if it were their own, not browse all of them.
+            patient_user = demo_users_by_role.get("Patient")
+            if patient_user is not None and created_records:
+                patient_user.linked_record_id = created_records[0].id
 
             print(f"  seeded {domain}: org, {len(roles_by_name)} roles, "
-                  f"{len(risk_rules.get(domain, []))} rules, {RECORDS_PER_ORG} records")
+                  f"{len(risk_rules.get(domain, []))} rules, {record_count} records")
 
         db.commit()
     except Exception:
