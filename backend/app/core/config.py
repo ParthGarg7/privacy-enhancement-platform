@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     # Log every SQL statement to the console. Off by default: it is slow and very noisy.
     SQL_ECHO: bool = False
+    # Escape hatch for seeding when ENVIRONMENT=production. The seed script normally refuses to
+    # run in production so it can never wipe a real database. On a demo deployment (e.g. Render's
+    # free tier), the database is a fresh, throwaway one that is *meant* to be seeded, so set this
+    # to true there. Leave it false anywhere holding real data.
+    ALLOW_PRODUCTION_SEED: bool = False
 
     # ---- Database ----
     # Default keeps the app runnable with zero setup (SQLite file in the backend dir).

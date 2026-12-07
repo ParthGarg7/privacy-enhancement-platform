@@ -205,6 +205,10 @@ Upstash for Redis. None of this is required to demo the project locally — it's
    Render dashboard to a Postgres connection string instead (Render's own free Postgres, or
    Neon/Supabase's free tier — the backend already supports Postgres via `psycopg2`, no code
    changes needed) and the ephemeral-disk caveat no longer applies.
+4. **Seeding in production:** the seed script refuses to run when `ENVIRONMENT=production` so it
+   can never wipe a real database. Because the demo DB here is a throwaway that's *meant* to be
+   seeded, `render.yaml` sets `ALLOW_PRODUCTION_SEED=true` to opt in. Remove that (or set it to
+   false) if you switch `DATABASE_URL` to a database holding real data.
 
 ### Frontend → Vercel
 

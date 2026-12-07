@@ -14,6 +14,12 @@ services:
         value: production
       - key: DEBUG
         value: "false"
+      # The demo database here is a fresh, throwaway one (see the ephemeral-disk note below), so
+      # we let the seed script run even though ENVIRONMENT=production. Remove this (or set it to
+      # false) if you ever point DATABASE_URL at a database holding real data you don't want
+      # dropped and reseeded.
+      - key: ALLOW_PRODUCTION_SEED
+        value: "true"
       # Render's free web services have an EPHEMERAL filesystem: anything written to disk
       # (including this SQLite file) is wiped on every redeploy and on most restarts. That's
       # fine for a demo you reseed each time, but if you want data to actually persist, switch
