@@ -8,8 +8,21 @@ import {
   getDatasets,
   getRecords,
   viewRecord,
+  createPatientRecord,
 } from "../api/client";
-import type { Dataset, RecordSummary, RecordView } from "../api/client";
+import type { Dataset, RecordSummary, RecordView, PatientIntake } from "../api/client";
+
+const EMPTY_INTAKE: PatientIntake = {
+  full_name: "",
+  date_of_birth: "",
+  gender: "Female",
+  phone: "",
+  email: "",
+  aadhaar_number: "",
+  emergency_contact: "",
+  room_ward: "",
+  admission_date: "",
+};
 
 const DECISION_LABEL: Record<string, string> = {
   allow: "Shown",
@@ -27,6 +40,13 @@ export default function Dashboard() {
   const { user } = useAuth();
   const isAdmin = !!user?.roles.some((r) => r.toLowerCase().includes("admin"));
   const [adminView, setAdminView] = useState(false);
+  const canRegisterPatients = !!user?.roles.some(
+    (r) => r === "Receptionist" || r.toLowerCase().includes("admin")
+  );
+  const [showIntake, setShowIntake] = useState(false);
+  const [intake, setIntake] = useState<PatientIntake>(EMPTY_INTAKE);
+  const [intakeBusy, setIntakeBusy] = useState(false);
+  const [intakeError, setIntakeError] = useState<string | null>(null);
 
   // Load datasets, then the first dataset's records.
   useEffect(() => {
@@ -51,6 +71,27 @@ export default function Dashboard() {
       .finally(() => setLoading(false));
   }, [selectedId]);
 
+  async function submitIntake() {
+    if (!datasets[0]) return;
+    setIntakeError(null);
+    setIntakeBusy(true);
+    try {
+      const created = await createPatientRecord(datasets[0].id, intake);
+      const fresh = await getRecords(datasets[0].id);
+      setRecords(fresh);
+      setSelectedId(created.id);
+      setIntake(EMPTY_INTAKE);
+      setShowIntake(false);
+    } catch (e: unknown) {
+      setIntakeError(
+        (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+          ?? "Could not register patient"
+      );
+    } finally {
+      setIntakeBusy(false);
+    }
+  }
+
   return (
     <Layout modeLabel="Mode 1 · Internal Privacy Protection">
       {isAdmin && (
@@ -67,6 +108,69 @@ export default function Dashboard() {
           <div className="sidebar-title">
             {datasets[0]?.name ?? "Records"}
           </div>
+          {canRegisterPatients && (
+            <button
+              className="secondary-btn intake-toggle"
+              onClick={() => { setShowIntake((v) => !v); setIntakeError(null); }}
+            >
+              {showIntake ? "Cancel" : "+ Add new patient"}
+            </button>
+          )}
+          {showIntake && (
+            <div className="intake-form">
+              <label>Full name
+                <input value={intake.full_name}
+                  onChange={(e) => setIntake({ ...intake, full_name: e.target.value })} />
+              </label>
+              <label>Date of birth
+                <input type="date" value={intake.date_of_birth}
+                  onChange={(e) => setIntake({ ...intake, date_of_birth: e.target.value })} />
+              </label>
+              <label>Gender
+                <select value={intake.gender}
+                  onChange={(e) => setIntake({ ...intake, gender: e.target.value })}>
+                  <option>Female</option>
+                  <option>Male</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label>Phone
+                <input value={intake.phone}
+                  onChange={(e) => setIntake({ ...intake, phone: e.target.value })} />
+              </label>
+              <label>Email
+                <input type="email" value={intake.email}
+                  onChange={(e) => setIntake({ ...intake, email: e.target.value })} />
+              </label>
+              <label>Aadhaar number
+                <input value={intake.aadhaar_number}
+                  onChange={(e) => setIntake({ ...intake, aadhaar_number: e.target.value })} />
+              </label>
+              <label>Emergency contact
+                <input value={intake.emergency_contact}
+                  onChange={(e) => setIntake({ ...intake, emergency_contact: e.target.value })} />
+              </label>
+              <label>Room / ward
+                <input value={intake.room_ward}
+                  onChange={(e) => setIntake({ ...intake, room_ward: e.target.value })} />
+              </label>
+              <label>Admission date
+                <input type="date" value={intake.admission_date}
+                  onChange={(e) => setIntake({ ...intake, admission_date: e.target.value })} />
+              </label>
+              <button
+                onClick={submitIntake}
+                disabled={intakeBusy || !intake.full_name.trim() || !intake.date_of_birth}
+              >
+                {intakeBusy ? "Registering…" : "Register patient"}
+              </button>
+              {intakeError && <div className="error">{intakeError}</div>}
+              <p className="subtle small">
+                Clinical, insurance and billing fields aren't collected here — they're outside
+                what this role can view, and are recorded later by the relevant staff.
+              </p>
+            </div>
+          )}
           <div className="record-list">
             {records.map((r) => (
               <button

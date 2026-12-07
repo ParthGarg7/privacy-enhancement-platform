@@ -16,8 +16,8 @@ class SyntheticJobOut(BaseModel):
     status: str
     row_count: int
     label: str                       # "SYNTHETIC — NOT REAL DATA"
-    sample_real: list[dict]          # a few real rows (internal reference)
-    sample_synthetic: list[dict]     # the matching generated rows (shareable)
+    sample_real: list[dict]          # all real rows (internal reference)
+    sample_synthetic: list[dict]     # all matching generated rows (shareable)
     # Per numeric field: {"real": {mean, median, mode}, "synthetic": {mean, median, mode}} —
     # evidence that generation preserves these three basic statistics.
     numeric_stats: dict[str, dict] = {}

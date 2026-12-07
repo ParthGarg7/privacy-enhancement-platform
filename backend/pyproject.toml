@@ -2,7 +2,7 @@
 name = "privacy-enhancement-platform"
 version = "0.1.0"
 description = "AI-assisted data privacy enhancement platform (PII detection, RBAC, PETs)"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 # Runtime dependencies. Pins are lower-bounds; lock exact versions with `uv lock`.
 dependencies = [
@@ -11,6 +11,10 @@ dependencies = [
     "uvicorn[standard]>=0.30.0",
     "python-multipart>=0.0.9",      # form/file uploads
     "email-validator>=2.1.0",       # EmailStr validation in Pydantic
+    # Transitive via email-validator: pinned up explicitly to clear two Dependabot/GHSA
+    # alerts (CVE-2026-114605, CVE-2026-128089 - excessive CPU/memory on crafted DNS/zone
+    # input) that the <2.9.2 resolution for Python 3.10 was still vulnerable to.
+    "dnspython>=2.9.2",
 
     # --- Config / validation ---
     "pydantic>=2.7.0",
@@ -54,7 +58,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint.per-file-ignores]
 # SQLAlchemy models use string forward references (e.g. Mapped[list["Role"]]) that the
