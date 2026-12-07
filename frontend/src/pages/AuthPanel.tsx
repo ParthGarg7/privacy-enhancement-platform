@@ -47,8 +47,10 @@ export default function AuthPanel({
   const [suKey, setSuKey] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
 
-  // University (Mode 2) uses a single provisioned role, so self-signup is not offered there.
-  const allowSignup = institution.domain_type !== "university";
+  // University (Mode 2) and Banking (Mode 3) each use a single provisioned role, so
+  // self-signup is not offered there — only Hospital (Mode 1) has multiple self-registerable
+  // staff roles.
+  const allowSignup = institution.domain_type !== "university" && institution.domain_type !== "banking";
 
   useEffect(() => {
     getDemoAccounts()

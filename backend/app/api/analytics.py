@@ -105,7 +105,7 @@ def create_synthetic(
 
     return SyntheticJobOut(
         id=job.id, dataset_id=ds.id, status=job.status.value, row_count=len(synthetic),
-        label=SYNTHETIC_LABEL, sample_real=real[:8], sample_synthetic=synthetic[:8],
+        label=SYNTHETIC_LABEL, sample_real=real, sample_synthetic=synthetic,
         numeric_stats=numeric_stats,
     )
 

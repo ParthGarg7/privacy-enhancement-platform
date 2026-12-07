@@ -267,6 +267,25 @@ export async function getRecords(datasetId: string): Promise<RecordSummary[]> {
   return (await api.get(`/api/datasets/${datasetId}/records`)).data;
 }
 
+// ---- Mode 1 front-desk patient registration (Receptionist / Hospital Admin) ----
+export interface PatientIntake {
+  full_name: string;
+  date_of_birth: string;
+  gender: string;
+  phone: string;
+  email: string;
+  aadhaar_number: string;
+  emergency_contact: string;
+  room_ward: string;
+  admission_date?: string;
+}
+export async function createPatientRecord(
+  datasetId: string,
+  payload: PatientIntake
+): Promise<RecordSummary> {
+  return (await api.post(`/api/datasets/${datasetId}/records`, payload)).data;
+}
+
 export async function viewRecord(recordId: string): Promise<RecordView> {
   return (await api.get(`/api/records/${recordId}`)).data;
 }

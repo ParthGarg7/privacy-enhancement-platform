@@ -169,14 +169,13 @@ export default function SyntheticData() {
 
             {job && (
               <>
-                <div className="synthetic-banner">{job.label} · {job.row_count} rows generated</div>
                 <div className="split">
                   <div className="split-pane">
-                    <div className="pane-title pane-raw">Real sample (internal only)</div>
+                    <div className="pane-title pane-raw">Real data (internal only)</div>
                     {dataTable(job.sample_real)}
                   </div>
                   <div className="split-pane">
-                    <div className="pane-title pane-changed">Synthetic sample (shareable)</div>
+                    <div className="pane-title pane-changed">Synthetic data (shareable)</div>
                     {dataTable(job.sample_synthetic)}
                   </div>
                 </div>

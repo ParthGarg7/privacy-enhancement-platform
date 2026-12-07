@@ -10,15 +10,24 @@ view additionally applies per-field RBAC via the policy engine.
 """
 from __future__ import annotations
 
+import datetime as dt
+import random
+import string
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, require_roles
 from app.db.base import get_db
 from app.db.models import Dataset, DatasetRecord, User
-from app.schemas.records import DatasetOut, RecordSummary, RecordViewOut
+from app.db.models.enums import EventOutcome
+from app.schemas.records import DatasetOut, PatientIntakeCreate, RecordSummary, RecordViewOut
+from app.services.audit import log_event
 from app.services.record_view import build_record_view, default_purpose_for_user
+
+# Front-desk registration (Mode 1) is a Receptionist task; Hospital Admin can also do it.
+_INTAKE_ROLES = ("Receptionist", "Hospital Admin")
 
 router = APIRouter(prefix="/api", tags=["records"])
 
@@ -73,6 +82,63 @@ def list_records(
     ).order_by(DatasetRecord.created_at).all()
     return [RecordSummary(id=r.id, label=f"{dataset.dataset_type} #{i + 1}")
             for i, r in enumerate(records)]
+
+
+@router.post("/datasets/{dataset_id}/records", response_model=RecordSummary, status_code=201)
+def create_patient_record(
+    dataset_id: str,
+    payload: PatientIntakeCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*_INTAKE_ROLES)),
+) -> RecordSummary:
+    """Register a new patient at the front desk (Mode 1).
+
+    Writes directly to the dataset_records table, so the new patient persists in the
+    database like every other record — it survives app restarts and is only gone if the
+    demo seed script is re-run (which replaces all demo data).
+    """
+    dataset = db.get(Dataset, dataset_id)
+    if dataset is None or dataset.org_id != user.org_id or dataset.dataset_type != "patient_record":
+        raise HTTPException(status_code=404, detail="Dataset not found")
+
+    patient_id = "PAT-" + "".join(random.choices(string.digits, k=8))
+    raw_data = {
+        "patient_id": patient_id,
+        "full_name": payload.full_name.strip(),
+        "date_of_birth": payload.date_of_birth,
+        "gender": payload.gender,
+        "phone": payload.phone,
+        "email": payload.email,
+        "aadhaar_number": payload.aadhaar_number,
+        # Clinical/billing fields are outside the Receptionist's view permissions — they're
+        # filled in later by the relevant staff, not collected at front-desk registration.
+        "blood_group": "Not yet recorded",
+        "allergies": "Not yet recorded",
+        "diagnosis": "Pending clinical assessment",
+        "prescribed_medication": "Not yet prescribed",
+        "treating_doctor": "Not yet assigned",
+        "room_ward": payload.room_ward,
+        "admission_date": payload.admission_date or dt.date.today().isoformat(),
+        "insurance_provider": "Not yet recorded",
+        "insurance_policy_no": "Not yet recorded",
+        "billing_amount": "₹0",
+        "emergency_contact": payload.emergency_contact,
+    }
+    record = DatasetRecord(dataset_id=dataset.id, raw_data=raw_data)
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    log_event(db, action="create_patient_record", outcome=EventOutcome.SUCCESS, user_id=user.id,
+              resource_type="dataset_record", resource_id=record.id,
+              ip_address=request.client.host if request.client else None,
+              detail=f"registered new patient {patient_id}")
+
+    count = db.query(func.count(DatasetRecord.id)).filter(
+        DatasetRecord.dataset_id == dataset.id
+    ).scalar()
+    return RecordSummary(id=record.id, label=f"{dataset.dataset_type} #{count}")
 
 
 @router.get("/records/{record_id}", response_model=RecordViewOut)
