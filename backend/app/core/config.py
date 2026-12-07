@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     # free tier), the database is a fresh, throwaway one that is *meant* to be seeded, so set this
     # to true there. Leave it false anywhere holding real data.
     ALLOW_PRODUCTION_SEED: bool = False
+    # The /api/meta/demo-accounts endpoint (which powers the one-click demo login cards) is hidden
+    # outside development by default, so a real deployment never advertises account names and the
+    # shared demo password. A public *demo* deployment, where those one-click logins are the whole
+    # point and the accounts are synthetic with a documented password, sets this to true to expose
+    # it. Leave it false anywhere with real users.
+    EXPOSE_DEMO_ACCOUNTS: bool = False
 
     # ---- Database ----
     # Default keeps the app runnable with zero setup (SQLite file in the backend dir).

@@ -209,6 +209,11 @@ Upstash for Redis. None of this is required to demo the project locally — it's
    can never wipe a real database. Because the demo DB here is a throwaway that's *meant* to be
    seeded, `render.yaml` sets `ALLOW_PRODUCTION_SEED=true` to opt in. Remove that (or set it to
    false) if you switch `DATABASE_URL` to a database holding real data.
+5. **One-click demo logins in production:** the `/api/meta/demo-accounts` endpoint (which powers
+   the quick-login cards on the sign-in screen) is hidden outside development by default, so a real
+   app never advertises account names and passwords. Since this is a public demo with synthetic
+   accounts and a documented password, `render.yaml` sets `EXPOSE_DEMO_ACCOUNTS=true` to show them.
+   Remove it for a deployment with real users.
 
 ### Frontend → Vercel
 

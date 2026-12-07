@@ -20,6 +20,12 @@ services:
       # dropped and reseeded.
       - key: ALLOW_PRODUCTION_SEED
         value: "true"
+      # This is a public *demo* whose one-click login cards are the point, and the demo accounts
+      # are synthetic with a documented shared password, so expose the demo-accounts endpoint even
+      # though ENVIRONMENT=production. Remove this (or set it to false) for a deployment with real
+      # users, so it never advertises account names and passwords.
+      - key: EXPOSE_DEMO_ACCOUNTS
+        value: "true"
       # Render's free web services have an EPHEMERAL filesystem: anything written to disk
       # (including this SQLite file) is wiped on every redeploy and on most restarts. That's
       # fine for a demo you reseed each time, but if you want data to actually persist, switch
