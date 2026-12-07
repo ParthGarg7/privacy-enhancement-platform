@@ -11,7 +11,8 @@ Seed the database with everything needed to demo all three modes:
 Run it with:   uv run python -m app.db.seed.seed_all   (or: python -m app.db.seed.seed_all)
 
 This DROPS and recreates all tables for a clean demo state. It refuses to run when
-ENVIRONMENT=production, so it can never wipe a real deployment.
+ENVIRONMENT=production, so it can never wipe a real deployment -- unless ALLOW_PRODUCTION_SEED=true
+is set, which is the opt-in for a demo deployment whose database is a throwaway meant to be seeded.
 """
 from __future__ import annotations
 
@@ -65,8 +66,11 @@ def _slug(text: str) -> str:
 
 
 def seed() -> None:
-    if settings.ENVIRONMENT.lower() == "production":
-        raise SystemExit("Refusing to seed: ENVIRONMENT=production (this drops all tables).")
+    if settings.ENVIRONMENT.lower() == "production" and not settings.ALLOW_PRODUCTION_SEED:
+        raise SystemExit(
+            "Refusing to seed: ENVIRONMENT=production (this drops all tables). "
+            "If this is a demo deployment with a throwaway database, set ALLOW_PRODUCTION_SEED=true."
+        )
 
     print("Dropping and recreating all tables...")
     Base.metadata.drop_all(engine)

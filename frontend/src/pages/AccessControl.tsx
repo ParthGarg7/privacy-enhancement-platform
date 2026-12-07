@@ -4,7 +4,7 @@
 // Cells marked "auto" are inherited (no explicit override). Saving writes the overrides, and
 // the change is reflected immediately the next time that role views a record.
 import { useEffect, useState } from "react";
-import { getFieldMatrix, updateFieldMatrix } from "../api/client";
+import { getFieldMatrix, updateFieldMatrix, extractErrorMessage } from "../api/client";
 import type { FieldMatrix } from "../api/client";
 
 const ACTION_LABEL: Record<string, string> = {
@@ -24,7 +24,7 @@ export default function AccessControl() {
 
   useEffect(() => {
     getFieldMatrix().then(setData).catch((e) =>
-      setError((e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? "Failed to load matrix")
+      setError(extractErrorMessage(e, "Failed to load matrix"))
     );
   }, []);
 
@@ -61,7 +61,7 @@ export default function AccessControl() {
       setChanges({});
       setSaved(true);
     } catch (e) {
-      setError((e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? "Save failed");
+      setError(extractErrorMessage(e, "Save failed"));
     } finally {
       setBusy(false);
     }

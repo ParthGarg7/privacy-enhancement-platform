@@ -6,7 +6,7 @@
 // (this demo has no self-service reset).
 import { FormEvent, useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { getDemoAccounts, getInstitutionRoles } from "../api/client";
+import { getDemoAccounts, getInstitutionRoles, extractErrorMessage } from "../api/client";
 import type { DemoAccount, Institution } from "../api/client";
 
 type Tab = "login" | "signup";
@@ -16,10 +16,6 @@ const MODE_SUBTITLE: Record<string, string> = {
   university: "Mode 2 · Privacy-Preserving Sharing",
   banking: "Mode 3 · Privacy-Preserving AI / Analytics",
 };
-
-function errorMessage(e: unknown, fallback: string): string {
-  return (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? fallback;
-}
 
 export default function AuthPanel({
   institution,
@@ -47,10 +43,8 @@ export default function AuthPanel({
   const [suKey, setSuKey] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
 
-  // University (Mode 2) and Banking (Mode 3) each use a single provisioned role, so
-  // self-signup is not offered there — only Hospital (Mode 1) has multiple self-registerable
-  // staff roles.
-  const allowSignup = institution.domain_type !== "university" && institution.domain_type !== "banking";
+  // University (Mode 2) uses a single provisioned role, so self-signup is not offered there.
+  const allowSignup = institution.domain_type !== "university";
 
   useEffect(() => {
     getDemoAccounts()
@@ -72,7 +66,7 @@ export default function AuthPanel({
     try {
       await signIn(username, password);
     } catch (err) {
-      setError(errorMessage(err, "Invalid username or password"));
+      setError(extractErrorMessage(err, "Invalid username or password"));
     } finally {
       setBusy(false);
     }
@@ -88,9 +82,22 @@ export default function AuthPanel({
     setPassword(acc.password);
   }
 
+  // All five fields are required — this gates the submit button (belt) and each input also
+  // carries `required` so the browser blocks submission and points at the empty one (suspenders).
+  const signupReady =
+    suName.trim().length > 0 &&
+    suUser.trim().length > 0 &&
+    suPass.length > 0 &&
+    suRole.length > 0 &&
+    suKey.trim().length > 0;
+
   async function doSignup(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!signupReady) {
+      setError("Please fill in every field before creating an account.");
+      return;
+    }
     setBusy(true);
     try {
       await signUp({
@@ -102,7 +109,7 @@ export default function AuthPanel({
         registration_key: suKey,
       });
     } catch (err) {
-      setError(errorMessage(err, "Could not create account"));
+      setError(extractErrorMessage(err, "Could not create account"));
     } finally {
       setBusy(false);
     }
@@ -183,18 +190,19 @@ export default function AuthPanel({
         {allowSignup && tab === "signup" && (
           <form onSubmit={doSignup} className="auth-form">
             <label>Full name</label>
-            <input value={suName} onChange={(e) => setSuName(e.target.value)} />
+            <input value={suName} onChange={(e) => setSuName(e.target.value)} required />
             <label>Username</label>
-            <input value={suUser} onChange={(e) => setSuUser(e.target.value)} autoComplete="username" />
+            <input value={suUser} onChange={(e) => setSuUser(e.target.value)} autoComplete="username" required />
             <label>Password</label>
             <input
               type="password"
               value={suPass}
               onChange={(e) => setSuPass(e.target.value)}
               autoComplete="new-password"
+              required
             />
             <label>Role</label>
-            <select value={suRole} onChange={(e) => setSuRole(e.target.value)}>
+            <select value={suRole} onChange={(e) => setSuRole(e.target.value)} required>
               <option value="">— Select a role —</option>
               {roles.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
@@ -203,6 +211,7 @@ export default function AuthPanel({
               value={suKey}
               onChange={(e) => setSuKey(e.target.value)}
               placeholder="Provided by your institution"
+              required
             />
             {institution.registration_key && (
               <p className="subtle small">
@@ -210,7 +219,7 @@ export default function AuthPanel({
               </p>
             )}
             {error && <div className="error">{error}</div>}
-            <button className="primary-btn" type="submit" disabled={busy || !suRole}>
+            <button className="primary-btn" type="submit" disabled={busy || !signupReady}>
               {busy ? "Creating…" : "Create account"}
             </button>
             <div className="auth-links">
