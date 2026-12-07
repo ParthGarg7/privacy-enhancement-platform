@@ -1,0 +1,38 @@
+# Render Blueprint for the backend API. On Render: New + → Blueprint → point at this repo →
+# Render reads this file and creates the service below. See the README's "Deploying for free"
+# section for the full walkthrough, including the free-tier SQLite caveat explained inline below.
+services:
+  - type: web
+    name: privacy-platform-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      # Render's free web services have an EPHEMERAL filesystem: anything written to disk
+      # (including this SQLite file) is wiped on every redeploy and on most restarts. That's
+      # fine for a demo you reseed each time, but if you want data to actually persist, switch
+      # DATABASE_URL to a Postgres connection string instead (Render's own free Postgres, or
+      # Neon/Supabase's free tier both work — the backend already supports Postgres via
+      # psycopg2, no code changes needed) and remove this line.
+      - key: DATABASE_URL
+        value: sqlite:////app/data/privacy_platform.db
+      # Point this at your Upstash Redis database (see the README) or remove it — the app falls
+      # back to an in-process cache automatically if Redis is unreachable.
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: PSEUDONYMISATION_SECRET
+        generateValue: true
+      # Set this to your deployed Vercel frontend URL(s), comma-separated, once you have one
+      # (e.g. https://your-app.vercel.app). Render will prompt for this value when you deploy.
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SPACY_MODEL
+        value: en_core_web_sm

@@ -15,6 +15,7 @@ import {
   downloadFile,
   releaseDownloadUrl,
   emailRelease,
+  extractErrorMessage,
 } from "../api/client";
 import type {
   Dataset,
@@ -224,10 +225,7 @@ export default function SharingWorkflow() {
                         const res = await emailRelease(job.id, recipientEmail.trim());
                         setEmailResult(`Sent to ${res.recipient_email}`);
                       } catch (e) {
-                        setEmailError(
-                          (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-                            ?? "Could not send email"
-                        );
+                        setEmailError(extractErrorMessage(e, "Could not send email"));
                       } finally {
                         setEmailBusy(false);
                       }

@@ -9,6 +9,7 @@ import {
   getRecords,
   viewRecord,
   createPatientRecord,
+  extractErrorMessage,
 } from "../api/client";
 import type { Dataset, RecordSummary, RecordView, PatientIntake } from "../api/client";
 
@@ -83,10 +84,7 @@ export default function Dashboard() {
       setIntake(EMPTY_INTAKE);
       setShowIntake(false);
     } catch (e: unknown) {
-      setIntakeError(
-        (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-          ?? "Could not register patient"
-      );
+      setIntakeError(extractErrorMessage(e, "Could not register patient"));
     } finally {
       setIntakeBusy(false);
     }
@@ -119,11 +117,11 @@ export default function Dashboard() {
           {showIntake && (
             <div className="intake-form">
               <label>Full name
-                <input value={intake.full_name}
+                <input value={intake.full_name} required
                   onChange={(e) => setIntake({ ...intake, full_name: e.target.value })} />
               </label>
               <label>Date of birth
-                <input type="date" value={intake.date_of_birth}
+                <input type="date" value={intake.date_of_birth} required
                   onChange={(e) => setIntake({ ...intake, date_of_birth: e.target.value })} />
               </label>
               <label>Gender
@@ -135,32 +133,41 @@ export default function Dashboard() {
                 </select>
               </label>
               <label>Phone
-                <input value={intake.phone}
+                <input value={intake.phone} required
                   onChange={(e) => setIntake({ ...intake, phone: e.target.value })} />
               </label>
               <label>Email
-                <input type="email" value={intake.email}
+                <input type="email" value={intake.email} required
                   onChange={(e) => setIntake({ ...intake, email: e.target.value })} />
               </label>
               <label>Aadhaar number
-                <input value={intake.aadhaar_number}
+                <input value={intake.aadhaar_number} required
                   onChange={(e) => setIntake({ ...intake, aadhaar_number: e.target.value })} />
               </label>
               <label>Emergency contact
-                <input value={intake.emergency_contact}
+                <input value={intake.emergency_contact} required
                   onChange={(e) => setIntake({ ...intake, emergency_contact: e.target.value })} />
               </label>
               <label>Room / ward
-                <input value={intake.room_ward}
+                <input value={intake.room_ward} required
                   onChange={(e) => setIntake({ ...intake, room_ward: e.target.value })} />
               </label>
-              <label>Admission date
+              <label>Admission date (optional, defaults to today)
                 <input type="date" value={intake.admission_date}
                   onChange={(e) => setIntake({ ...intake, admission_date: e.target.value })} />
               </label>
               <button
                 onClick={submitIntake}
-                disabled={intakeBusy || !intake.full_name.trim() || !intake.date_of_birth}
+                disabled={
+                  intakeBusy ||
+                  !intake.full_name.trim() ||
+                  !intake.date_of_birth ||
+                  !intake.phone.trim() ||
+                  !intake.email.trim() ||
+                  !intake.aadhaar_number.trim() ||
+                  !intake.emergency_contact.trim() ||
+                  !intake.room_ward.trim()
+                }
               >
                 {intakeBusy ? "Registering…" : "Register patient"}
               </button>
@@ -214,34 +221,36 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <table className="fields">
-                <thead>
-                  <tr>
-                    <th>Field</th>
-                    <th>Value</th>
-                    <th>Risk</th>
-                    <th>Access</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {view.fields.map((f) => (
-                    <tr key={f.field_name} className={`row-${f.decision}`}>
-                      <td className="field-name">{f.field_name}</td>
-                      <td className={`value value-${f.decision}`} title={f.reason}>
-                        {f.display_value}
-                      </td>
-                      <td>
-                        <span className={`risk risk-${f.risk_level}`}>{f.risk_level}</span>
-                      </td>
-                      <td>
-                        <span className={`access access-${f.decision}`}>
-                          {DECISION_LABEL[f.decision]}
-                        </span>
-                      </td>
+              <div className="fields-scroll">
+                <table className="fields">
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Value</th>
+                      <th>Risk</th>
+                      <th>Access</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {view.fields.map((f) => (
+                      <tr key={f.field_name} className={`row-${f.decision}`}>
+                        <td className="field-name">{f.field_name}</td>
+                        <td className={`value value-${f.decision}`} title={f.reason}>
+                          {f.display_value}
+                        </td>
+                        <td>
+                          <span className={`risk risk-${f.risk_level}`}>{f.risk_level}</span>
+                        </td>
+                        <td>
+                          <span className={`access access-${f.decision}`}>
+                            {DECISION_LABEL[f.decision]}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
               <p className="note">
                 Every field is decided server-side from your role, the access purpose, and the

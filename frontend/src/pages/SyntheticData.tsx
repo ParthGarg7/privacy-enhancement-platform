@@ -14,6 +14,7 @@ import {
   syntheticDownloadUrl,
   dpQuery,
   dpGroupQuery,
+  extractErrorMessage,
 } from "../api/client";
 import type { Dataset, SyntheticJob, DPResult, DPGroupResult } from "../api/client";
 
@@ -30,9 +31,6 @@ const NUMERIC_FIELDS: Record<string, { label: string; lower: number; upper: numb
 };
 const GROUP_FIELDS = ["transaction_type", "merchant_category", "branch"];
 
-function errMsg(e: unknown, fallback: string): string {
-  return (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? fallback;
-}
 
 export default function SyntheticData() {
   const [dataset, setDataset] = useState<Dataset | null>(null);
@@ -89,7 +87,7 @@ export default function SyntheticData() {
         setRemaining(r.epsilon_remaining);
       }
     } catch (e: unknown) {
-      setDpError(errMsg(e, "Query failed"));
+      setDpError(extractErrorMessage(e, "Query failed"));
     } finally {
       setDpBusy(false);
     }

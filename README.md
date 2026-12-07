@@ -53,8 +53,8 @@ SQLite (dev) ── optional Redis (JWT blacklist + Mode 3 privacy-budget cache;
 - **Frontend:** React + TypeScript (strict) + Vite
 - **Tests:** pytest (backend, 60 tests), `tsc -b` strict type-checking (frontend)
 
-Not used in this build (see `docs/07_implementation_status.md` for why): Docker, GitHub
-Actions/CI, WebSockets, k-anonymity.
+Not used in this build (see `docs/07_implementation_status.md` for why): GitHub Actions/CI,
+WebSockets, k-anonymity.
 
 ## Repository layout
 
@@ -70,7 +70,38 @@ up-to-date list of what's built, what was intentionally descoped, and what's lef
 
 ## Quick start
 
-### 1. Backend
+There are two ways to run this: Docker (no Python/Node install needed, works the same on any
+machine) or natively (faster edit-reload loop while developing). Pick one.
+
+### Option A: Docker
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker
+Compose), then from the repo root:
+
+```bash
+cp .env.example .env     # defaults work as-is for a local demo; edit if you want your own secrets
+docker compose up --build
+```
+
+That one command builds the backend image (FastAPI + all Python deps + the spaCy model), the
+frontend image (the production Vite build, served by nginx), and starts an optional Redis
+container alongside them — see `docker-compose.yml`. On first start the backend automatically
+seeds the demo data (same accounts and signup keys as below); later starts reuse the same data
+since it's on a persistent volume, and don't re-seed.
+
+- App: http://localhost:8080
+- API docs: http://localhost:8000/docs
+- API: http://localhost:8000/api
+
+To stop everything: `docker compose down` (add `-v` to also delete the SQLite/output volumes and
+start fresh next time). To rebuild after changing code: `docker compose up --build` again.
+
+If port 8080 or 8000 is already taken on your machine, change the left-hand side of the `ports:`
+mapping for that service in `docker-compose.yml` (e.g. `"8081:80"`).
+
+### Option B: Run natively
+
+#### 1. Backend
 
 ```bash
 cd backend
@@ -90,7 +121,7 @@ API docs: http://localhost:8000/docs — API: http://localhost:8000/api
 > Keep this terminal open and **activate the venv every time** before running backend commands —
 > otherwise packages resolve from your global Python instead of the project's isolated one.
 
-### 2. Frontend (separate terminal)
+#### 2. Frontend (separate terminal)
 
 ```bash
 cd frontend
@@ -99,24 +130,25 @@ npm run dev
 ```
 App: http://localhost:5173
 
-### 3. Log in
+#### 3. Log in
 
 Open the app, pick a mode, pick the institution, then either:
 - click a **demo access** card to fill the login form with seeded credentials, then press **Sign
   in** (there's no auto-login), or
 - sign up yourself using the institution's signup key (printed by the seed script; see below).
 
-### Optional: spaCy NER model
+#### Optional: spaCy NER model
 
-Regex detection works out of the box with zero setup. To additionally enable name/organization/
-location detection via NER:
+(Docker already includes this — nothing to do there.) Regex detection works out of the box with
+zero setup. To additionally enable name/organization/location detection via NER when running
+natively:
 ```bash
 cd backend
 python -m spacy download en_core_web_sm
 ```
 If the model isn't installed, detection silently falls back to regex-only — nothing breaks.
 
-### Redis is optional
+#### Redis is optional
 
 The app is built to run **fully without Redis**: the JWT blacklist and the Mode 3 privacy-budget
 cache both fall back to an in-process equivalent when Redis isn't reachable. The client uses a
@@ -147,11 +179,53 @@ cd backend
 .venv\Scripts\Activate.ps1
 python -m pytest -q
 ```
-60 tests should pass. For the frontend, a type-check is the closest equivalent to a test suite:
+69 tests should pass. For the frontend, a type-check is the closest equivalent to a test suite:
 ```bash
 cd frontend
 npx tsc -b
 ```
+
+## Deploying for free
+
+Three free-tier services cover the whole stack: Render for the backend, Vercel for the frontend,
+Upstash for Redis. None of this is required to demo the project locally — it's for a public URL.
+
+### Backend → Render
+
+1. Push this repo to GitHub, then on [Render](https://render.com): **New +** → **Blueprint** →
+   connect the repo. Render reads the root `render.yaml` and creates the backend web service
+   from `backend/Dockerfile` automatically.
+2. Render will prompt for the two env vars marked `sync: false` in `render.yaml`: `REDIS_URL`
+   (paste your Upstash connection string below, or leave blank to run without Redis) and
+   `CORS_ORIGINS` (your Vercel URL, once you have it — step 2 below; you can leave this blank
+   initially and fill it in after deploying the frontend, then redeploy).
+3. **Free-tier caveat:** Render's free web services have an *ephemeral filesystem* — anything
+   written to disk, including the SQLite file, is wiped on every redeploy and most restarts. Fine
+   for a reseed-each-time demo. For data that actually persists, change `DATABASE_URL` in the
+   Render dashboard to a Postgres connection string instead (Render's own free Postgres, or
+   Neon/Supabase's free tier — the backend already supports Postgres via `psycopg2`, no code
+   changes needed) and the ephemeral-disk caveat no longer applies.
+
+### Frontend → Vercel
+
+1. On [Vercel](https://vercel.com): **Add New** → **Project** → import the repo, set **Root
+   Directory** to `frontend`. Vercel picks up `frontend/vercel.json` automatically.
+2. Add one environment variable in the Vercel project settings: `VITE_API_BASE_URL` = your
+   Render backend's URL (e.g. `https://privacy-platform-backend.onrender.com`, no trailing slash,
+   no `/api` — the app already adds that). This is the one thing that's different from the Docker
+   setup, where the frontend and backend share an origin and no base URL is needed at all (see
+   `frontend/src/api/client.ts`).
+3. Deploy. Then go back to Render and set `CORS_ORIGINS` to this Vercel URL so the backend
+   accepts requests from it, and redeploy the backend.
+
+### Redis → Upstash
+
+1. On [Upstash](https://upstash.com): create a free Redis database, copy its `rediss://...`
+   connection string.
+2. Paste it as `REDIS_URL` in the Render dashboard (step 2 above) and redeploy. No code changes —
+   the app already reads `REDIS_URL` from the environment either way. Skip this entirely if you'd
+   rather run without Redis; the JWT blacklist and Mode 3 privacy-budget cache both fall back to
+   an in-process equivalent automatically.
 
 ## Security notes
 

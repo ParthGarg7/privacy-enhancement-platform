@@ -132,8 +132,6 @@ deliberately dropped for this build — not forgotten, not broken:
 
 - **WebSockets / a live event feed.** No two-way realtime channel exists. Admin actions (e.g.
   editing the access matrix) are ordinary REST calls.
-- **Docker / docker-compose.** The project runs natively: SQLite needs no server at all, and
-  Redis is optional. There is no dev or prod compose file.
 - **GitHub Actions / CI.** Tests are run locally (`pytest`, `tsc -b`), not on push.
 - **k-anonymity.** Discussed early as a possible Mode 2 technique; not implemented. Mode 2's PETs
   are pseudonymisation, removal, and generalization (numeric banding) with a post-transform scan
@@ -154,9 +152,15 @@ deliberately dropped for this build — not forgotten, not broken:
 
 ## How to run
 
-See the root `README.md` for full setup. In short: create a venv, install backend dependencies
-with `uv`, seed the database, run `uvicorn`, then install and run the frontend dev server. No
-Docker, and Redis is optional — both are off by default and the app works fully without them.
+See the root `README.md` for full setup, including both ways to run the project:
+
+- **Docker (recommended for running it on a new machine):** `docker compose up --build` builds
+  and starts the backend, frontend, and an optional Redis container with no local Python/Node
+  install needed. See `backend/Dockerfile`, `frontend/Dockerfile`, and the root
+  `docker-compose.yml`.
+- **Native:** create a venv, install backend dependencies with `uv`, seed the database, run
+  `uvicorn`, then install and run the frontend dev server. Redis is optional either way — the app
+  falls back to an in-process cache if it's unreachable.
 
 ## Demo access
 

@@ -1,9 +1,34 @@
 // Thin API client over the FastAPI backend.
-// In dev, Vite proxies "/api" to http://localhost:8000 (see vite.config.ts), so we use
-// relative URLs and don't hard-code the host.
+// In dev, Vite proxies "/api" to http://localhost:8000 (see vite.config.ts). In the Docker
+// Compose setup, nginx proxies "/api" to the backend container (see frontend/nginx.conf.template).
+// In both cases the frontend and backend share one origin, so relative URLs (baseURL: "") work
+// and nothing needs to be configured. The one exception is deploying the frontend and backend to
+// different hosts (e.g. frontend on Vercel, backend on Render): there is no shared origin to
+// proxy through, so set VITE_API_BASE_URL to the backend's full origin (e.g.
+// https://your-backend.onrender.com, no trailing slash, no /api) as a build-time env var. See the
+// README's "Deploying for free" section.
 import axios from "axios";
 
-const api = axios.create({ baseURL: "" });
+const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL ?? "" });
+
+// Safely extract a human-readable message from any API error.
+//
+// FastAPI returns `detail` as a plain string for most errors (401, 403, 404, our own raised
+// HTTPExceptions), but as an ARRAY of {loc, msg, type} objects for Pydantic validation errors
+// (422s — e.g. a required field was left empty or malformed). Rendering that array directly in
+// JSX (`{error}`) crashes React with "Objects are not valid as a React child", which blanks the
+// whole page. This normalizes every shape down to one safe string.
+export function extractErrorMessage(e: unknown, fallback: string): string {
+  const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    const msgs = detail
+      .map((item) => (item && typeof item === "object" && "msg" in item ? String((item as { msg: unknown }).msg) : null))
+      .filter((m): m is string => !!m);
+    if (msgs.length > 0) return msgs.join("; ");
+  }
+  return fallback;
+}
 
 // Attach the access token (if any) to every request.
 // In axios v1 `config.headers` is always an AxiosHeaders instance inside interceptors.

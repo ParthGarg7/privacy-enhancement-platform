@@ -1,11 +1,13 @@
 # Project Structure & Git Workflow
 
 > **Status note (see `07_implementation_status.md`):** this document records the
-> *design-phase* folder layout. Docker (`Dockerfile`, `docker/docker-compose.*.yml`) and the
-> `alembic/` migrations scaffold described below were built as planned, then removed once the
-> project moved to running natively (SQLite, drop-all/create-all reseeding, zero required
-> infrastructure). Those paths no longer exist in the repo; treat them below as a decision that
-> was reconsidered and dropped, not as shipped structure.
+> *design-phase* folder layout and doesn't match the shipped structure in a few places. The
+> `alembic/` migrations scaffold described below was planned, then dropped — the project uses
+> drop-all/create-all reseeding instead, so there are no migration files. Docker, on the other
+> hand, *is* shipped, just laid out differently than planned here: instead of a `docker/` folder
+> with separate dev/full compose files, each app owns one `Dockerfile` (`backend/Dockerfile`,
+> `frontend/Dockerfile`) and a single `docker-compose.yml` lives at the repo root, alongside a
+> root `.env.example` for it. See the root `README.md` for the Docker quick-start.
 
 # Project Structure & Git Workflow
 
