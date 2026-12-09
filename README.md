@@ -1,254 +1,304 @@
-# AI-Assisted Data Privacy Enhancement Platform
+<div align="center">
 
-A web-based platform that detects personally identifiable information (PII), classifies privacy
-risk, enforces role- and purpose-based access control (RBAC), and applies privacy-enhancing
-technologies (PETs). It demonstrates engineering practices aligned with India's Digital Personal
-Data Protection Act, 2023 (DPDP) — it does **not** claim legal compliance.
+# 🔐 AI-Assisted Data Privacy Enhancement Platform
 
-> Academic major project.
+### Detect sensitive data, control who sees what, and share it safely — across three real-world privacy scenarios
 
-## The three modes
+*Hospital internal privacy · University privacy-preserving sharing · Banking synthetic data + differential privacy*
 
-One shared engine (detect PII → classify risk → policy decision → transform → validate → audit)
-powers three demos, each on its own domain:
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)](https://postgresql.org)
+[![spaCy](https://img.shields.io/badge/spaCy-NER-09A3D5?logo=spacy&logoColor=white)](https://spacy.io)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docker.com)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-22c55e?logo=github&logoColor=white)](https://github.com/ParthGarg7/privacy-enhancement-platform/releases/tag/v1.0.0)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?logo=vercel&logoColor=white)](https://privacy-enhancement-platform.vercel.app)
 
-| Mode | Demo institution | What it shows |
-|------|-------------------|---------------|
-| **1 — Internal Privacy Protection** | Last Hope Hospital | The same patient record, masked differently per viewer role and purpose. An admin panel lets the Hospital Admin edit exactly what each role sees, live. |
-| **2 — Privacy-Preserving Sharing** | Central University | Turning a raw student dataset into a safe "release candidate" for an external recipient (pseudonymise / remove / generalize), with a live before/after split view. |
-| **3 — Privacy-Preserving AI/Analytics** | National Finance Bank | Two PETs: synthetic data generation (for model training) and differential-privacy aggregate queries (single + grouped) against a shared privacy budget. |
+---
 
-Domain differences are **data** (seeded roles, rules, records) — the detection, risk, and policy
-engines are the same code for all three.
+</div>
 
-## Architecture
+## 🌐 Live Demo
 
+> **Deployed free, fully managed** — frontend on **Vercel** (global CDN) · backend on **Render** · PostgreSQL managed by **Render** · Redis on **Upstash** · automatic HTTPS everywhere.
+
+### 🔗 **[privacy-enhancement-platform.vercel.app](https://privacy-enhancement-platform.vercel.app)**
+
+| Service | URL |
+|---------|-----|
+| 🖥️ **App** | [privacy-enhancement-platform.vercel.app](https://privacy-enhancement-platform.vercel.app) |
+| ⚡ **Backend API** | [/api/institutions](https://privacy-platform-backend.onrender.com/api/institutions?mode=hospital) |
+| 📚 **API Docs (Swagger)** | [/docs](https://privacy-platform-backend.onrender.com/docs) |
+| ❤️ **Health check** | [/api/health](https://privacy-platform-backend.onrender.com/api/health) |
+
+> ⏳ The backend runs on Render's free tier, which sleeps after ~15 minutes idle. The first request after a quiet spell can take ~30–60s to wake it; it's fast once warm.
+
+**Try it:** open the app, pick one of the three modes, and use a one-click demo login card on the sign-in screen (or the credentials in [Demo Credentials](#demo-credentials)). In Mode 1, log in as different hospital roles and watch the *same* patient record reveal, mask, or redact different fields per role.
+
+---
+
+## 🌟 What is this?
+
+A platform that demonstrates **practical data-privacy techniques** end to end, built around three realistic institutional scenarios. Instead of one generic "anonymizer," it shows that privacy means different things in different contexts — and implements the right technique for each:
+
+1. 🏥 **Mode 1 — Hospital / Internal Privacy Protection.** Automatically **detect** personal data in records, score its **risk**, and enforce **field-level, role-based access** so each staff role sees only what it should. A receptionist can add new patients; a doctor, nurse, billing admin, and the patient themselves each get a different, correctly masked view of the same record.
+2. 🎓 **Mode 2 — University / Privacy-Preserving Sharing.** **Pseudonymise** identifying fields with a keyed HMAC so a dataset can be shared for analysis without exposing identities, compare the real vs. shared view side by side, and release a dataset to an email recipient.
+3. 🏦 **Mode 3 — Banking / Synthetic Data + Differential Privacy.** Generate **synthetic** records that preserve the shape of real data without being real, and answer aggregate queries under **differential privacy** — calibrated random noise tracked against a privacy budget — so individual rows can't be reverse-engineered from the answers.
+
+> Scope note: k-anonymity is intentionally **out of scope** — the project focuses on detection + RBAC, pseudonymisation, synthetic data, and differential privacy.
+
+---
+
+## 🤖 Understand This Project With AI
+
+Don't feel like reading docs? **Copy the prompt below into ChatGPT, Claude, Gemini, or any AI assistant** — it turns your AI into a personal guide to this project, pitched at your level.
+
+<details>
+<summary><strong>📋 Click to expand the prompt, then copy it</strong></summary>
+
+```text
+You are now my personal guide to a software project called the "AI-Assisted Data Privacy
+Enhancement Platform" (github.com/ParthGarg7/privacy-enhancement-platform). Read everything
+below, then help me understand it.
+
+FIRST, ask me: "Are you (a) new to tech, (b) a developer, or (c) somewhere in between?" Then
+adapt every explanation to my answer. If I'm NEW, use everyday analogies and define every
+technical word. If I'm a DEVELOPER, be precise and discuss trade-offs. If I'm IN BETWEEN, lead
+with plain English then add the technical detail. Always invite follow-up questions, and if the
+text below doesn't answer something, say so honestly instead of inventing details.
+
+=== THE PROJECT ===
+The platform demonstrates real data-privacy techniques across three institutional scenarios,
+each a separate "mode" you log into:
+
+MODE 1 - HOSPITAL (Internal Privacy Protection): The system scans each patient record, DETECTS
+personal data (names, phone numbers, IDs, etc.) using both pattern matching (regex) and an NLP
+model (spaCy named-entity recognition), and assigns each field a RISK level. Then it enforces
+FIELD-LEVEL, ROLE-BASED ACCESS: the same record shows different things to a receptionist, nurse,
+doctor, billing admin, hospital admin, or the patient - each field is either shown, masked, or
+redacted based on that role's permissions and the field's risk. A receptionist can add new
+patients, and the data persists in the database.
+
+MODE 2 - UNIVERSITY (Privacy-Preserving Sharing): Identifying fields are PSEUDONYMISED using a
+keyed HMAC (a one-way keyed hash), so a dataset can be shared for analysis without revealing who
+is who. You can compare the real vs. pseudonymised view side by side and release a dataset to an
+email recipient.
+
+MODE 3 - BANKING (Synthetic Data + Differential Privacy): The system generates SYNTHETIC records
+that look statistically like real data but describe no real person, and answers aggregate queries
+under DIFFERENTIAL PRIVACY - it adds calibrated random noise and tracks a "privacy budget" so you
+cannot reverse-engineer any individual's data from the answers.
+
+=== TECH STACK ===
+Backend: FastAPI (Python 3.11), SQLAlchemy 2, Pydantic 2. Auth is JWT (access + refresh tokens)
+with Argon2id password hashing and role-based guards on every endpoint; new members register with
+an institution signup key. PII detection uses spaCy + regex. Pseudonymisation uses a keyed HMAC
+(cryptography lib). Synthetic data uses Faker. Data lives in PostgreSQL (SQLite in local dev);
+Redis (optional) caches the JWT blacklist and the differential-privacy budget, and the app falls
+back to an in-process cache if Redis is unavailable.
+Frontend: React 18 + TypeScript, built with Vite 8, talking to the API via axios. Responsive for
+phone, tablet, and laptop.
+Packaging & deploy: Docker Compose runs the whole stack locally with one command. The live demo
+is frontend on Vercel, backend + PostgreSQL on Render, Redis on Upstash - all free tiers.
+
+Now: greet me, ask the level question above, and give me a one-paragraph summary of the project
+matched to my answer.
 ```
-Browser (React + Vite)
-        │  REST (JWT bearer)
-        ▼
-FastAPI backend
-  ├─ auth           — signup/login/refresh/logout, Argon2id, JWT access+refresh
-  ├─ institutions   — public onboarding data (no auth)
-  ├─ datasets       — Mode 1: dataset/record listing + the role-aware record view
-  ├─ sharing        — Mode 2: scenarios, preview, release jobs
-  ├─ analytics      — Mode 3: synthetic data jobs, DP query, DP grouped query
-  ├─ admin          — Mode 1: role × field access-control matrix (Hospital Admin only)
-  └─ services       — pii_detection, risk_engine, policy_engine, transformation,
-                       synthetic_data, dp_engine, audit  (shared across all three modes)
-        │
-        ▼
-SQLite (dev) ── optional Redis (JWT blacklist + Mode 3 privacy-budget cache; the app runs
-                 fully without it — see "Redis is optional" below)
+
+</details>
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+graph TB
+    subgraph USER["👤 Users"]
+        BROWSER["Browser — React SPA<br/>Mode 1 · Mode 2 · Mode 3"]
+    end
+
+    subgraph STACK["Backend (FastAPI)"]
+        AUTH["Auth<br/>JWT + Argon2id · role guards"]
+        DETECT["PII Detection<br/>regex + spaCy NER + risk scoring"]
+        RBAC["Field-level RBAC<br/>allow · mask · redact"]
+        PET["Privacy Techniques<br/>pseudonymisation · synthetic data · differential privacy"]
+    end
+
+    PG[("PostgreSQL<br/>users · orgs · datasets · records")]
+    REDIS[("Redis / Upstash<br/>JWT blacklist · DP budget")]
+
+    BROWSER --> AUTH
+    AUTH --> DETECT
+    AUTH --> RBAC
+    AUTH --> PET
+    DETECT --> PG
+    RBAC --> PG
+    PET --> PG
+    AUTH --> REDIS
+    PET --> REDIS
 ```
 
-## Tech stack
+---
 
-- **Backend:** FastAPI (Python ≥3.10), SQLAlchemy 2.0, Pydantic v2, uv for dependency management
-- **Database:** SQLite by default (zero setup); the same models work against PostgreSQL by
-  changing one connection string, with Alembic configured for migrations
-- **Detection:** regex detectors (email, phone, Aadhaar, PAN, account number) + optional spaCy
-  NER; falls back to regex-only if the model isn't installed
-- **Auth:** JWT (access + refresh), Argon2id password hashing
-- **Frontend:** React + TypeScript (strict) + Vite
-- **Tests:** pytest (backend, 60 tests), `tsc -b` strict type-checking (frontend)
+## 🧩 The Three Modes
 
-Not used in this build (see `docs/07_implementation_status.md` for why): GitHub Actions/CI,
-WebSockets, k-anonymity.
+| Mode | Scenario | Core privacy technique |
+|------|----------|------------------------|
+| 🏥 **Mode 1** | Last Hope Hospital — internal privacy | PII detection (regex + NER) + risk scoring + **field-level role-based masking** |
+| 🎓 **Mode 2** | Central University — privacy-preserving sharing | **Pseudonymisation** (keyed HMAC) + side-by-side real/shared view + email release |
+| 🏦 **Mode 3** | National Finance Bank — safe analytics | **Synthetic data** generation + **differential privacy** queries with a privacy budget |
 
-## Repository layout
+### Mode 1 — how one field is decided
 
-```
-backend/    FastAPI app (app/api, app/services, app/db/models, app/db/seed), tests/
-frontend/   React + Vite app (src/pages, src/components, src/api, src/context)
-docs/       Design docs — scenarios & DPDP mapping, schema, risk-rules engine, project
-            structure, auth design, tech-stack decisions, and the current implementation status
-```
-
-See [`docs/07_implementation_status.md`](docs/07_implementation_status.md) for the authoritative,
-up-to-date list of what's built, what was intentionally descoped, and what's left.
-
-## Quick start
-
-There are two ways to run this: Docker (no Python/Node install needed, works the same on any
-machine) or natively (faster edit-reload loop while developing). Pick one.
-
-### Option A: Docker
-
-Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker
-Compose), then from the repo root:
-
-```bash
-cp .env.example .env     # defaults work as-is for a local demo; edit if you want your own secrets
-docker compose up --build
+```mermaid
+flowchart LR
+    F["Raw field value"] --> D["Detect PII<br/>regex + spaCy NER"]
+    D --> R["Assign risk level"]
+    R --> P["Role policy +<br/>field permission"]
+    P --> DEC{"Decision"}
+    DEC -->|allow| SHOW["Show value"]
+    DEC -->|mask| MASK["Masked value"]
+    DEC -->|redact| RED["Redacted"]
 ```
 
-That one command builds the backend image (FastAPI + all Python deps + the spaCy model), the
-frontend image (the production Vite build, served by nginx), and starts an optional Redis
-container alongside them — see `docker-compose.yml`. On first start the backend automatically
-seeds the demo data (same accounts and signup keys as below); later starts reuse the same data
-since it's on a persistent volume, and don't re-seed.
+---
 
-- App: http://localhost:8080
-- API docs: http://localhost:8000/docs
-- API: http://localhost:8000/api
+## 🧑‍🤝‍🧑 Roles & Demo Credentials
 
-To stop everything: `docker compose down` (add `-v` to also delete the SQLite/output volumes and
-start fresh next time). To rebuild after changing code: `docker compose up --build` again.
+Every endpoint is role-guarded. The sign-in screen offers one-click demo logins; you can also sign in manually with the credentials below (all share the password **`Demo@1234`**).
 
-If port 8080 or 8000 is already taken on your machine, change the left-hand side of the `ports:`
-mapping for that service in `docker-compose.yml` (e.g. `"8081:80"`).
+<a id="demo-credentials"></a>
 
-### Option B: Run natively
+| Mode | Role | Username |
+|------|------|----------|
+| 🏥 Hospital | Receptionist (adds new patients) | `receptionist` |
+| 🏥 Hospital | Nurse | `nurse` |
+| 🏥 Hospital | Doctor | `doctor` |
+| 🏥 Hospital | Billing Admin | `billing_admin` |
+| 🏥 Hospital | Hospital Admin | `hospital_admin` |
+| 🏥 Hospital | Patient (sees only their own record) | `patient` |
+| 🎓 University | Registrar | `registrar` |
+| 🏦 Banking | Bank Data Officer | `bank_data_officer` |
 
-#### 1. Backend
+**Institution signup keys** (needed to register a *new* member):
 
-```bash
-cd backend
-uv venv
-.venv\Scripts\Activate.ps1          # Windows PowerShell — use .venv\Scripts\activate.bat for cmd,
-                                     # or `source .venv/bin/activate` on macOS/Linux
-uv pip install -e .
-
-cp .env.example .env                # defaults work as-is for local dev; edit if you want your own secrets
-
-python -m app.db.seed.seed_all      # creates tables + seeds demo data (drops and recreates them —
-                                     # safe to re-run any time you want a clean demo state)
-python -m uvicorn app.main:app --reload --port 8000
-```
-API docs: http://localhost:8000/docs — API: http://localhost:8000/api
-
-> Keep this terminal open and **activate the venv every time** before running backend commands —
-> otherwise packages resolve from your global Python instead of the project's isolated one.
-
-#### 2. Frontend (separate terminal)
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-App: http://localhost:5173
-
-#### 3. Log in
-
-Open the app, pick a mode, pick the institution, then either:
-- click a **demo access** card to fill the login form with seeded credentials, then press **Sign
-  in** (there's no auto-login), or
-- sign up yourself using the institution's signup key (printed by the seed script; see below).
-
-#### Optional: spaCy NER model
-
-(Docker already includes this — nothing to do there.) Regex detection works out of the box with
-zero setup. To additionally enable name/organization/location detection via NER when running
-natively:
-```bash
-cd backend
-python -m spacy download en_core_web_sm
-```
-If the model isn't installed, detection silently falls back to regex-only — nothing breaks.
-
-#### Redis is optional
-
-The app is built to run **fully without Redis**: the JWT blacklist and the Mode 3 privacy-budget
-cache both fall back to an in-process equivalent when Redis isn't reachable. The client uses a
-short connect timeout and backs off for 15 seconds after a failed connection attempt, so a
-missing Redis costs at most one slightly-slower request — never a delay on every request. If you
-do want real Redis (e.g. to test multi-process budget sharing), set `REDIS_URL` in `.env` and
-start a local Redis server; no code changes needed either way.
-
-## Demo accounts
-
-Every seeded account uses the password **`Demo@1234`**. The seed script prints the full list
-(domain, username, role) and each institution's signup key when it runs, for example:
-
-| Institution | Signup key |
-|---|---|
+| Institution | Key |
+|-------------|-----|
 | Last Hope Hospital | `LASTHOPE-HMS-2024` |
 | Central University | `UPES-REG-2024` |
 | National Finance Bank | `NFB-SEC-2024` |
 
-Hospital roles: Receptionist, Nurse, Doctor, Billing Admin, Hospital Admin.
-University: Registrar (no self-signup — provisioned only).
-Banking: Bank Data Officer.
+---
 
-## Running the tests
+## 🚀 Quick Start
+
+Two ways to run it: **Docker** (nothing to install but Docker) or **native** (faster edit-reload while developing).
+
+### Option A — Docker
 
 ```bash
+git clone https://github.com/ParthGarg7/privacy-enhancement-platform.git
+cd privacy-enhancement-platform
+cp .env.example .env          # defaults work as-is for a local demo
+docker compose up --build
+```
+
+| Service | URL |
+|---------|-----|
+| 🖥️ **App** | http://localhost:8080 |
+| ⚡ **Backend API** | http://localhost:8000 |
+| 📚 **API Docs (Swagger)** | http://localhost:8000/docs |
+
+The backend seeds the demo data automatically on first run and reuses it after that. Stop with `docker compose down` (add `-v` to wipe the volumes and start fresh).
+
+### Option B — Native
+
+```bash
+# Backend
 cd backend
-.venv\Scripts\Activate.ps1
-python -m pytest -q
-```
-69 tests should pass. For the frontend, a type-check is the closest equivalent to a test suite:
-```bash
+uv venv && uv pip install -e ".[dev]"
+python -m spacy download en_core_web_sm        # optional; regex-only without it
+python -m app.db.seed.seed_all                 # seed demo data
+uvicorn app.main:app --reload
+
+# Frontend (separate terminal)
 cd frontend
-npx tsc -b
+npm install
+npm run dev
 ```
 
-## Deploying for free
+Redis is optional in both setups — the app falls back to an in-process cache if it's unreachable.
 
-Three free-tier services cover the whole stack: Render for the backend, Vercel for the frontend,
-Upstash for Redis. None of this is required to demo the project locally — it's for a public URL.
+---
 
-### Backend → Render
+## ☁️ Deploy for Free
 
-1. Push this repo to GitHub, then on [Render](https://render.com): **New +** → **Blueprint** →
-   connect the repo. Render reads the root `render.yaml` and creates **two** resources
-   automatically: the backend web service (from `backend/Dockerfile`) and a managed **PostgreSQL**
-   database, with `DATABASE_URL` wired from the database into the service.
-2. Render will prompt for the two env vars marked `sync: false` in `render.yaml`: `REDIS_URL`
-   (paste your Upstash connection string below, or leave blank to run without Redis) and
-   `CORS_ORIGINS` (your Vercel URL, once you have it — step 2 below; you can leave this blank
-   initially and fill it in after deploying the frontend, then redeploy).
-3. **Data persistence:** the app uses that managed Postgres, so your data survives restarts and
-   redeploys (the free web service's own disk is ephemeral, but the database is separate). The
-   database is **seeded once** on first deploy and never wiped afterwards — on every later restart
-   the entrypoint sees existing data and skips seeding (see `backend/docker-entrypoint.sh` and
-   `seed_all.seed_if_empty`). ⚠️ Render's *free* Postgres is deleted ~30 days after creation — fine
-   for a time-boxed demo; for longer, upgrade the database or point `DATABASE_URL` at another free
-   Postgres (Neon/Supabase). Prefer the zero-infra SQLite build instead? Set `DATABASE_URL` to
-   `sqlite:////app/data/privacy_platform.db` and delete the `databases:` block in `render.yaml`
-   (note: that data then resets whenever the free instance restarts).
-4. **Seeding in production:** the seed script refuses to run when `ENVIRONMENT=production` so it can
-   never wipe a real database. `render.yaml` sets `ALLOW_PRODUCTION_SEED=true` to allow the
-   one-time first-deploy seed; it's only ever destructive on an already-empty database, so it's
-   safe to leave on. Set it to false if you pre-load the database some other way.
-5. **One-click demo logins in production:** the `/api/meta/demo-accounts` endpoint (which powers
-   the quick-login cards on the sign-in screen) is hidden outside development by default, so a real
-   app never advertises account names and passwords. Since this is a public demo with synthetic
-   accounts and a documented password, `render.yaml` sets `EXPOSE_DEMO_ACCOUNTS=true` to show them.
-   Remove it for a deployment with real users.
-6. **Faster cold starts:** the spaCy NLP model loads lazily (on first PII detection) instead of at
-   startup, so the service comes up quickly after a free-tier spin-down. The first record view then
-   pays the one-time model-load cost. Set `WARM_SPACY_ON_STARTUP=true` to warm it at boot instead.
+The live demo runs entirely on free tiers: **Vercel** (frontend), **Render** (backend + managed PostgreSQL), **Upstash** (Redis). The backend is a one-click Render **Blueprint** ([`render.yaml`](render.yaml)) that provisions the web service *and* the database and wires `DATABASE_URL` automatically. Full step-by-step — accounts, env vars, seeding, keeping the backend warm — is in the **Deploying for free** section of the docs. Key points:
 
-### Frontend → Vercel
+- **Data persists** on managed PostgreSQL; the database is seeded once when empty and never wiped on restart.
+- **Keep it awake:** a free uptime monitor (e.g. UptimeRobot) pinging `/api/health` every 5 min keeps the backend from sleeping.
+- ⚠️ Render's *free* PostgreSQL is deleted ~30 days after creation — fine for a time-boxed demo; upgrade or migrate for longer.
 
-1. On [Vercel](https://vercel.com): **Add New** → **Project** → import the repo, set **Root
-   Directory** to `frontend`. Vercel picks up `frontend/vercel.json` automatically.
-2. Add one environment variable in the Vercel project settings: `VITE_API_BASE_URL` = your
-   Render backend's URL (e.g. `https://privacy-platform-backend.onrender.com`, no trailing slash,
-   no `/api` — the app already adds that). This is the one thing that's different from the Docker
-   setup, where the frontend and backend share an origin and no base URL is needed at all (see
-   `frontend/src/api/client.ts`).
-3. Deploy. Then go back to Render and set `CORS_ORIGINS` to this Vercel URL so the backend
-   accepts requests from it, and redeploy the backend.
+---
 
-### Redis → Upstash
+## 🔌 API Overview
 
-1. On [Upstash](https://upstash.com): create a free Redis database, copy its `rediss://...`
-   connection string.
-2. Paste it as `REDIS_URL` in the Render dashboard (step 2 above) and redeploy. No code changes —
-   the app already reads `REDIS_URL` from the environment either way. Skip this entirely if you'd
-   rather run without Redis; the JWT blacklist and Mode 3 privacy-budget cache both fall back to
-   an in-process equivalent automatically.
+Full interactive reference at **`/docs`** (Swagger). Main routers:
 
-## Security notes
+| Router | Prefix | Highlights |
+|--------|--------|-----------|
+| Auth | `/api/auth` | JWT register / login / refresh / me, Argon2id hashing, institution signup keys |
+| Institutions | `/api/institutions` | Institutions per mode, roles |
+| Datasets | `/api/datasets` | Datasets & records; **Mode 1** patient intake + field-level views |
+| Sharing | `/api/sharing` | **Mode 2** pseudonymised sharing scenarios, preview, email release |
+| Analytics | `/api/analytics` | **Mode 3** synthetic data + differential-privacy queries |
+| Admin | `/api/admin` | Role × field permission matrix / access control |
+| Meta | `/api/meta` | Demo-account helper (demo deployments only) |
 
-- Secrets live in `.env` (git-ignored); only `.env.example` is committed.
-- Passwords are hashed with Argon2id — never stored or logged in plaintext.
-- RBAC is enforced **server-side** on every protected route, never trusting the frontend to hide
-  a button.
-- No raw PII is ever written to the audit log — only safe, aggregate metadata (e.g. "5 shown, 3
-  masked, 4 restricted").
-- All demonstration data is **synthetic**, generated by the seed script.
+---
+
+## 🗄️ Data Storage
+
+| Storage | Purpose | Lifetime |
+|---------|---------|----------|
+| **PostgreSQL** (SQLite in local dev) | Users, organizations, roles & permissions, datasets, records | Permanent |
+| **Redis** (optional, Upstash) | JWT blacklist, differential-privacy budget | Ephemeral (in-process fallback) |
+
+---
+
+## 🛠️ Tech Stack
+
+<table>
+<tr><th>Layer</th><th>Technology</th></tr>
+<tr><td><strong>Frontend</strong></td><td>React 18, TypeScript 5, Vite 8, axios, responsive CSS</td></tr>
+<tr><td><strong>Backend</strong></td><td>FastAPI, Python 3.11, SQLAlchemy 2, Pydantic 2, Uvicorn</td></tr>
+<tr><td><strong>PII detection</strong></td><td>spaCy (en_core_web_sm) + regex, risk scoring</td></tr>
+<tr><td><strong>Privacy techniques</strong></td><td>Keyed-HMAC pseudonymisation (cryptography), synthetic data (Faker), differential privacy</td></tr>
+<tr><td><strong>Databases</strong></td><td>PostgreSQL 15 (prod), SQLite (dev), Redis 7 (optional)</td></tr>
+<tr><td><strong>Auth</strong></td><td>JWT (PyJWT) access + refresh, Argon2id (argon2-cffi / passlib), role-based guards</td></tr>
+<tr><td><strong>DevOps</strong></td><td>Docker Compose, Vercel, Render (web + Postgres), Upstash</td></tr>
+</table>
+
+---
+
+## 🧪 Testing
+
+```bash
+# Backend — 69 tests (auth, RBAC, detection, sharing, DP, patient intake)
+cd backend && python -m pytest -q
+
+# Frontend — strict type-check + production build
+cd frontend && npx tsc -b && npm run build
+```
+
+---
+
+## 🔒 Security Notes
+
+- Passwords hashed with **Argon2id**; secrets (JWT key, pseudonymisation key) live only in `.env` / platform env vars, never in code.
+- Every API endpoint is **role-guarded**; new members need a valid **institution signup key** to register.
+- In production the demo-account helper endpoint is hidden by default (exposed on this public demo on purpose via an explicit opt-in).
+- `.env` and database files are git-ignored and never committed.
