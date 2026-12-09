@@ -1,10 +1,25 @@
-# Render Blueprint for the backend API. On Render: New + → Blueprint → point at this repo →
-# Render reads this file and creates the service below. See the README's "Deploying for free"
-# section for the full walkthrough, including the free-tier SQLite caveat explained inline below.
+# Render Blueprint for the backend API + its database. On Render: New + → Blueprint → point at
+# this repo → Render reads this file and creates the web service and the Postgres database below,
+# wiring DATABASE_URL automatically. See the README's "Deploying for free" section for the full
+# walkthrough.
+
+# Managed PostgreSQL so the data persists across restarts and redeploys (unlike the ephemeral
+# disk a free web service gets). NOTE: Render's FREE Postgres is deleted ~30 days after creation
+# -- fine for a time-boxed demo; for anything longer, upgrade the database or point DATABASE_URL
+# at another free Postgres (Neon/Supabase). The database must be in the same region as the web
+# service for the internal connection string to work.
+databases:
+  - name: privacy-platform-db
+    plan: free
+    region: ohio
+    databaseName: privacy_platform
+    user: privacy_platform
+
 services:
   - type: web
     name: privacy-platform-backend
     runtime: docker
+    region: ohio
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     plan: free
@@ -14,10 +29,10 @@ services:
         value: production
       - key: DEBUG
         value: "false"
-      # The demo database here is a fresh, throwaway one (see the ephemeral-disk note below), so
-      # we let the seed script run even though ENVIRONMENT=production. Remove this (or set it to
-      # false) if you ever point DATABASE_URL at a database holding real data you don't want
-      # dropped and reseeded.
+      # The database is seeded ONCE when it's empty (first deploy) and never wiped on later
+      # restarts (see backend/docker-entrypoint.sh + seed_all.seed_if_empty). This opt-in lets that
+      # first seed run even though ENVIRONMENT=production. Leave it: it's only destructive on an
+      # already-empty database. Set it to false if you pre-load the database some other way.
       - key: ALLOW_PRODUCTION_SEED
         value: "true"
       # This is a public *demo* whose one-click login cards are the point, and the demo accounts
@@ -26,14 +41,11 @@ services:
       # users, so it never advertises account names and passwords.
       - key: EXPOSE_DEMO_ACCOUNTS
         value: "true"
-      # Render's free web services have an EPHEMERAL filesystem: anything written to disk
-      # (including this SQLite file) is wiped on every redeploy and on most restarts. That's
-      # fine for a demo you reseed each time, but if you want data to actually persist, switch
-      # DATABASE_URL to a Postgres connection string instead (Render's own free Postgres, or
-      # Neon/Supabase's free tier both work — the backend already supports Postgres via
-      # psycopg2, no code changes needed) and remove this line.
+      # Persistent PostgreSQL connection string, injected automatically from the database above.
       - key: DATABASE_URL
-        value: sqlite:////app/data/privacy_platform.db
+        fromDatabase:
+          name: privacy-platform-db
+          property: connectionString
       # Point this at your Upstash Redis database (see the README) or remove it — the app falls
       # back to an in-process cache automatically if Redis is unreachable.
       - key: REDIS_URL

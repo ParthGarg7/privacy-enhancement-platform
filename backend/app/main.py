@@ -18,12 +18,15 @@ from app.services.pii_detection import warm as warm_detection
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Warm the spaCy model at startup so the first Mode 1 record view isn't delayed by the
-    # one-time model load. Safe no-op if spaCy/model isn't installed (regex-only fallback).
-    try:
-        warm_detection()
-    except Exception:
-        pass
+    # Optionally warm the spaCy model at startup so the first Mode 1 record view isn't delayed by
+    # the one-time model load. Off by default (WARM_SPACY_ON_STARTUP=false) so startup stays fast
+    # on hosts that cold-start; the model then loads lazily on first use. Safe no-op if spaCy/model
+    # isn't installed (regex-only fallback).
+    if settings.WARM_SPACY_ON_STARTUP:
+        try:
+            warm_detection()
+        except Exception:
+            pass
     yield
 
 app = FastAPI(
@@ -52,7 +55,11 @@ app.include_router(analytics.router)
 app.include_router(admin.router)
 
 
-@app.get("/api/health", tags=["health"])
+@app.api_route("/api/health", methods=["GET", "HEAD"], tags=["health"])
 def health() -> dict:
-    """Simple liveness check used by the frontend and by container healthchecks."""
+    """Simple liveness check used by the frontend, container healthchecks, and uptime monitors.
+
+    Accepts HEAD as well as GET: uptime monitors (e.g. UptimeRobot) default to HEAD requests, and
+    a GET-only route would answer those with 405 Method Not Allowed.
+    """
     return {"status": "ok", "app": settings.APP_NAME, "environment": settings.ENVIRONMENT}

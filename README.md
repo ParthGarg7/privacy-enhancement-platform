@@ -193,27 +193,34 @@ Upstash for Redis. None of this is required to demo the project locally — it's
 ### Backend → Render
 
 1. Push this repo to GitHub, then on [Render](https://render.com): **New +** → **Blueprint** →
-   connect the repo. Render reads the root `render.yaml` and creates the backend web service
-   from `backend/Dockerfile` automatically.
+   connect the repo. Render reads the root `render.yaml` and creates **two** resources
+   automatically: the backend web service (from `backend/Dockerfile`) and a managed **PostgreSQL**
+   database, with `DATABASE_URL` wired from the database into the service.
 2. Render will prompt for the two env vars marked `sync: false` in `render.yaml`: `REDIS_URL`
    (paste your Upstash connection string below, or leave blank to run without Redis) and
    `CORS_ORIGINS` (your Vercel URL, once you have it — step 2 below; you can leave this blank
    initially and fill it in after deploying the frontend, then redeploy).
-3. **Free-tier caveat:** Render's free web services have an *ephemeral filesystem* — anything
-   written to disk, including the SQLite file, is wiped on every redeploy and most restarts. Fine
-   for a reseed-each-time demo. For data that actually persists, change `DATABASE_URL` in the
-   Render dashboard to a Postgres connection string instead (Render's own free Postgres, or
-   Neon/Supabase's free tier — the backend already supports Postgres via `psycopg2`, no code
-   changes needed) and the ephemeral-disk caveat no longer applies.
-4. **Seeding in production:** the seed script refuses to run when `ENVIRONMENT=production` so it
-   can never wipe a real database. Because the demo DB here is a throwaway that's *meant* to be
-   seeded, `render.yaml` sets `ALLOW_PRODUCTION_SEED=true` to opt in. Remove that (or set it to
-   false) if you switch `DATABASE_URL` to a database holding real data.
+3. **Data persistence:** the app uses that managed Postgres, so your data survives restarts and
+   redeploys (the free web service's own disk is ephemeral, but the database is separate). The
+   database is **seeded once** on first deploy and never wiped afterwards — on every later restart
+   the entrypoint sees existing data and skips seeding (see `backend/docker-entrypoint.sh` and
+   `seed_all.seed_if_empty`). ⚠️ Render's *free* Postgres is deleted ~30 days after creation — fine
+   for a time-boxed demo; for longer, upgrade the database or point `DATABASE_URL` at another free
+   Postgres (Neon/Supabase). Prefer the zero-infra SQLite build instead? Set `DATABASE_URL` to
+   `sqlite:////app/data/privacy_platform.db` and delete the `databases:` block in `render.yaml`
+   (note: that data then resets whenever the free instance restarts).
+4. **Seeding in production:** the seed script refuses to run when `ENVIRONMENT=production` so it can
+   never wipe a real database. `render.yaml` sets `ALLOW_PRODUCTION_SEED=true` to allow the
+   one-time first-deploy seed; it's only ever destructive on an already-empty database, so it's
+   safe to leave on. Set it to false if you pre-load the database some other way.
 5. **One-click demo logins in production:** the `/api/meta/demo-accounts` endpoint (which powers
    the quick-login cards on the sign-in screen) is hidden outside development by default, so a real
    app never advertises account names and passwords. Since this is a public demo with synthetic
    accounts and a documented password, `render.yaml` sets `EXPOSE_DEMO_ACCOUNTS=true` to show them.
    Remove it for a deployment with real users.
+6. **Faster cold starts:** the spaCy NLP model loads lazily (on first PII detection) instead of at
+   startup, so the service comes up quickly after a free-tier spin-down. The first record view then
+   pays the one-time model-load cost. Set `WARM_SPACY_ON_STARTUP=true` to warm it at boot instead.
 
 ### Frontend → Vercel
 

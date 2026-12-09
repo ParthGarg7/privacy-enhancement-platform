@@ -22,6 +22,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from sqlalchemy import inspect
+
 from app.core.config import settings
 from app.core.security import hash_password
 from app.db.base import Base, SessionLocal, engine
@@ -216,5 +218,39 @@ def seed() -> None:
         print(f"  {name:<24}{org_keys[domain]}")
 
 
-if __name__ == "__main__":
+def database_is_empty() -> bool:
+    """True if the schema/demo data has not been created yet (no ``users`` table, or no users).
+
+    Used to decide whether to auto-seed on startup WITHOUT wiping an already-populated database.
+    This matters most for a persistent backend like PostgreSQL: re-running the destructive seed
+    (which drops every table) on each restart would destroy real data. With this check, seeding
+    happens once on a fresh database and is skipped forever after.
+    """
+    insp = inspect(engine)
+    if not insp.has_table(User.__tablename__):
+        return True
+    db = SessionLocal()
+    try:
+        return db.query(User).first() is None
+    finally:
+        db.close()
+
+
+def seed_if_empty() -> None:
+    """Seed only when the database is empty; otherwise leave existing data untouched."""
+    if not database_is_empty():
+        print("Database already contains data -- skipping seed (existing data left untouched).")
+        return
     seed()
+
+
+if __name__ == "__main__":
+    import sys
+
+    # `--if-empty` seeds only a fresh database (safe to run on every startup, SQLite or Postgres).
+    # Without it, seeding is unconditional (the destructive drop-and-recreate used for a clean
+    # local reset).
+    if "--if-empty" in sys.argv:
+        seed_if_empty()
+    else:
+        seed()
